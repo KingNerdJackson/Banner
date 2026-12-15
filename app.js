@@ -32,20 +32,21 @@ const BASE_PATH = BASE.pathname; // "/" or "/banner-static/"
 const abs = (p) => new URL(p, BASE).href;
 
 /* ------------------------------------------------------------------ */
-/* Wisp relays (public relays found in inspected reference proxies).   */
-/* They are tried in order by live probing; the first one that answers */
-/* a WebSocket handshake wins. Relays die and come back — that is why  */
-/* there are eight of them and a "Switch relay" button.                */
+/* Wisp relays (public relays). They are tried by live probing; the    */
+/* first one that answers a WebSocket handshake wins. Relays die and   */
+/* come back — that is why there are several and a "Switch relay"      */
+/* button. List refreshed 2026-12-15: the previous eight (harvested    */
+/* from reference proxies) were all dead or accepted handshakes but    */
+/* forwarded nothing (SSL connect error / empty reply on real loads).  */
 /* ------------------------------------------------------------------ */
 const WISP_RELAYS = [
-	"wss://girlspreples.org/wi/",
-	"wss://boxcas.net/wi/",
-	"wss://api.scvmath.org/wi/",
-	"wss://w2.qwq.sh/connection/",
-	"wss://api.personalloanonline.net/connection/",
-	"wss://www.goldenbasketballacademy.space/connection/",
-	"wss://www.atlantaclassical.info/connection/",
-	"wss://www.booksforschool.online/connection/",
+	"wss://wisp.terbiumon.top/",
+	"wss://wisp.mercurywork.shop/",
+	"wss://anura.pro/",
+	"wss://proxy.crllect.dev/wisp/",
+	"wss://definitelyscience.com/wisp/",
+	"wss://lichology.com/wisp/",
+	"wss://mages.io/wisp/",
 ];
 
 /* ------------------------------------------------------------------ */
