@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found — The Banner of Students</title>
+<style>
+	body { font-family: system-ui, sans-serif; text-align: center; padding: 60px 20px; color: #1c2333; background: #f4f6fb; }
+	a { color: #4f46e5; }
+</style>
+<script>
+	// GitHub Pages serves this file when a URL has no matching file. That
+	// happens when the service worker isn't active yet and the browser lands
+	// directly on a proxied address (for example after a refresh on a
+	// proxied page). Try to recover the real destination from the address
+	// and send the user back through the home page, which boots the proxy.
+	(function () {
+		var home = new URL("./", location.href).href;
+		var target = home;
+		try {
+			var parts = location.pathname.split("/").filter(Boolean);
+			var last = parts[parts.length - 1] || "";
+			// A proxied address ends with the encoded destination URL, e.g.
+			// /~/sj/<id>/<id>/https%3A%2F%2Fexample.com — decodeURIComponent
+			// encodes "/" so the whole destination is one segment.
+			if (parts.indexOf("~") !== -1 && last.indexOf("%3A") !== -1) {
+				var dest = decodeURIComponent(last);
+				if (/^https?:\/\//.test(dest)) {
+					target = home + "?go=" + encodeURIComponent(dest);
+				}
+			}
+		} catch (e) { /* fall through to the plain home page */ }
+		location.replace(target);
+	})();
+</script>
+</head>
+<body>
+	<h1>🔎 That page isn't here</h1>
+	<p>Sending you back to <a href="./">The Banner of Students</a>…</p>
+</body>
+</html>

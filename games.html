@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games — The Banner of Students</title>
+<meta name="description" content="Verified unblocked games, opened through the Banner proxy. Mark what works at your school.">
+<script src="cloak.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script src="games.js" defer></script>
+</head>
+<body>
+<div class="games-page">
+	<header class="games-header">
+		<a class="back-link" href="index.html">← Back to Banner</a>
+		<button type="button" id="panicBtn" class="panic-btn" title="Jump to the real school site">Classroom</button>
+	</header>
+
+	<h1>🎮 Games</h1>
+	<p class="games-intro">Every game opens through the Banner proxy, in the mode you picked on the home page.</p>
+	<p class="school-note">Whether a game actually loads at school depends on your school's filter — these sites were only checked to make sure they exist. Tap ✅ Works or 🚫 Blocked while you're on your school device to build your own verified list.</p>
+
+	<div class="filter-row" id="filterRow">
+		<button type="button" class="filter-chip active" data-filter="all">All</button>
+		<button type="button" class="filter-chip" data-filter="works">✅ Works</button>
+		<button type="button" class="filter-chip" data-filter="blocked">🚫 Blocked</button>
+		<button type="button" class="filter-chip" data-filter="untested">❓ Untested</button>
+	</div>
+	<p class="games-summary" id="gamesSummary"></p>
+
+	<div id="gamesList" class="games-list"></div>
+
+	<footer class="footer">
+		<p>Powered by <a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener">Scramjet</a> (Mercury Workshop) · Static build — no server of its own.</p>
+	</footer>
+</div>
+</body>
+</html>

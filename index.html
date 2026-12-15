@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Banner of Students</title>
+<meta name="description" content="Browse anything. Play anything. A static web proxy with a Proxy mode and a direct Embed mode.">
+<script src="cloak.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<!-- ============================ HOME VIEW ============================ -->
+<div id="homeView">
+	<header class="hero">
+		<h1>🎓 The Banner of Students</h1>
+		<p class="tagline">Browse anything. Play anything.</p>
+		<div id="statusPill" class="status-pill">Starting…</div>
+		<button type="button" id="panicBtn" class="panic-btn" title="Jump to the real school site">Classroom</button>
+	</header>
+
+	<!-- Mode switch: Proxy / Embed -->
+	<div class="mode-switch" role="group" aria-label="Browse mode">
+		<button type="button" id="modeProxyBtn" class="mode-btn active" aria-pressed="true">
+			<span class="mode-title">🛡️ Proxy mode</span>
+			<span class="mode-sub">Through the relay — works on most sites</span>
+		</button>
+		<button type="button" id="modeEmbedBtn" class="mode-btn" aria-pressed="false">
+			<span class="mode-title">🖼️ Embed mode</span>
+			<span class="mode-sub">Direct iframe — no proxy, faster when it works</span>
+		</button>
+	</div>
+	<p id="modeNote" class="mode-note"></p>
+
+	<section id="resumeCard" class="resume-card hidden">
+		<div>
+			<strong>Resume where you left off?</strong>
+			<span id="resumeText" class="resume-text"></span>
+		</div>
+		<div class="resume-actions">
+			<button type="button" id="resumeBtn" class="go-btn resume-btn">Resume →</button>
+			<button type="button" id="resumeDismissBtn" class="secondary-btn">Dismiss</button>
+		</div>
+	</section>
+
+	<div id="errorBox" class="error-box hidden"></div>
+
+	<noscript>
+		<p class="error-box">This page needs JavaScript to run the proxy. Turn JavaScript on and reload.</p>
+	</noscript>
+
+	<form id="searchForm" class="search-form" autocomplete="off">
+		<input id="searchInput" type="text" placeholder="Search or type a web address…" aria-label="Search or type a web address">
+		<button type="submit" class="go-btn">Go →</button>
+	</form>
+
+	<section class="quick-section">
+		<h2>Quick links</h2>
+		<div id="quickLinks" class="quick-links"></div>
+	</section>
+
+	<section class="games-section">
+		<h2>🎮 Games &amp; video</h2>
+		<p class="section-hint">Everything opens in the mode you picked above.</p>
+		<div id="gamesGrid" class="games-grid"></div>
+		<p class="games-more"><a href="games.html">Browse all games →</a></p>
+	</section>
+
+	<details class="settings">
+		<summary>⚙️ Settings</summary>
+		<div class="settings-body">
+			<label>
+				Transport <span class="label-hint">(Proxy mode only)</span>
+				<select id="transportSelect">
+					<option value="libcurl">libcurl — best compatibility</option>
+					<option value="epoxy">epoxy — lighter &amp; faster</option>
+				</select>
+			</label>
+			<label>
+				Wisp relay <span class="label-hint">(Proxy mode only)</span>
+				<select id="relaySelect">
+					<option value="auto">Auto — fastest relay that answers</option>
+					<option value="wss://girlspreples.org/wi/">girlspreples.org</option>
+					<option value="wss://boxcas.net/wi/">boxcas.net</option>
+					<option value="wss://api.scvmath.org/wi/">api.scvmath.org</option>
+					<option value="wss://w2.qwq.sh/connection/">w2.qwq.sh</option>
+					<option value="wss://api.personalloanonline.net/connection/">api.personalloanonline.net</option>
+					<option value="wss://www.goldenbasketballacademy.space/connection/">goldenbasketballacademy.space</option>
+					<option value="wss://www.atlantaclassical.info/connection/">atlantaclassical.info</option>
+					<option value="wss://www.booksforschool.online/connection/">booksforschool.online</option>
+				</select>
+			</label>
+			<label>
+				Search engine
+				<select id="engineSelect">
+					<option value="ddgLite">DuckDuckGo Lite</option>
+					<option value="ddg">DuckDuckGo</option>
+					<option value="google">Google</option>
+					<option value="bing">Bing</option>
+				</select>
+			</label>
+			<label>
+				Tab cloak <span class="label-hint">(disguises the tab title &amp; icon)</span>
+				<select id="cloakSelect">
+					<option value="none">No cloak — show the real title</option>
+					<option value="classroom">Google Classroom</option>
+					<option value="canvas">Canvas</option>
+					<option value="ixl">IXL</option>
+					<option value="khan">Khan Academy</option>
+					<option value="spc">Student Practice Center</option>
+					<option value="newtab">New Tab</option>
+					<option value="drive">Google Drive</option>
+				</select>
+			</label>
+			<p class="cloak-note">Panic: press <kbd>`</kbd> or the <span id="panicDestLabel">Classroom</span> button to jump to the real site — press Back in your browser to return to the Banner.</p>
+			<button type="button" id="testRelaysBtn" class="secondary-btn">Test all relays</button>
+			<div id="relayResults" class="relay-results"></div>
+		</div>
+	</details>
+
+	<section class="safety-note">
+		<h2>🔒 A note on safety</h2>
+		<p>
+			In Proxy mode your traffic passes through a public relay run by a stranger — it is
+			<strong>not private</strong>. Don't sign in to important accounts (email, banking,
+			school) through it. Embed mode loads sites directly, so it doesn't use a relay at all.
+		</p>
+		<p>
+			Some sites refuse to be embedded and will show a blank page in Embed mode. If that
+			happens, switch back to Proxy mode — or use the “Open in Proxy mode” button in the
+			embed bar.
+		</p>
+	</section>
+
+	<footer class="footer">
+		<p>Powered by <a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener">Scramjet</a> (Mercury Workshop) · Static build — no server of its own.</p>
+	</footer>
+</div>
+
+<!-- ========================== PROXY BROWSER VIEW ========================== -->
+<div id="browserView" class="hidden">
+	<div class="toolbar">
+		<button type="button" id="homeBtn" class="tool-btn" title="Back to the home page">⌂ Home</button>
+		<button type="button" id="backBtn" class="tool-btn" title="Back">←</button>
+		<button type="button" id="forwardBtn" class="tool-btn" title="Forward">→</button>
+		<button type="button" id="reloadBtn" class="tool-btn" title="Reload">⟳</button>
+		<input id="addressBar" type="text" spellcheck="false" aria-label="Address — type a new address and press Enter">
+		<button type="button" id="switchRelayBtn" class="tool-btn" title="Page not loading? Try the next relay">⇄ Switch relay</button>
+		<button type="button" id="fullscreenBtn" class="tool-btn" title="Fullscreen">⛶</button>
+		<button type="button" id="newTabBtn" class="tool-btn" title="Open this page in a new tab">↗ New tab</button>
+		<button type="button" id="panicToolBtn" class="tool-btn" title="Jump to the real school site">Classroom</button>
+	</div>
+	<iframe id="proxyFrame" title="Proxied page" allowfullscreen
+		allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
+</div>
+
+<!-- =========================== EMBED VIEW =========================== -->
+<div id="embedView" class="hidden">
+	<div class="embed-bar">
+		<button type="button" id="embedBackBtn" class="tool-btn">← Back to Banner</button>
+		<input id="embedUrlBar" type="text" readonly spellcheck="false" aria-label="Embedded page address">
+		<button type="button" id="embedProxyBtn" class="tool-btn" title="This page is blank or broken? Open it through the proxy instead">🛡️ Open in Proxy mode</button>
+		<button type="button" id="embedNewTabBtn" class="tool-btn">↗ Open in new tab</button>
+		<button type="button" id="panicEmbedBtn" class="tool-btn" title="Jump to the real school site">Classroom</button>
+	</div>
+	<p class="embed-hint">Blank page? Some sites refuse to be embedded — try “Open in Proxy mode”.</p>
+	<iframe id="embedFrame" title="Embedded page" allowfullscreen
+		allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay" class="loading-overlay hidden">
+	<div class="loading-card">
+		<div class="spinner" aria-hidden="true"></div>
+		<p id="loadingText">Starting the proxy…</p>
+	</div>
+</div>
+
+</body>
+</html>
