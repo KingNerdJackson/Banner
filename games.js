@@ -97,16 +97,16 @@ function render() {
 	});
 	if (!shown.length) {
 		list.innerHTML =
-			'<p class="games-empty">Nothing here yet — tap ✅ Works or 🚫 Blocked on a game to sort it into a list.</p>';
+			'<p class="games-empty">Nothing here yet — tap Works or Blocked on a game to sort it into a list.</p>';
 	} else {
 		list.innerHTML = shown
 			.map(function (g) {
 				var st = statusOf(g.id);
 				var badge =
 					st === "works"
-						? '<span class="game-badge works">✅ Works at school</span>'
+						? '<span class="game-badge works"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg> Works at school</span>'
 						: st === "blocked"
-							? '<span class="game-badge blocked">🚫 Blocked at school</span>'
+							? '<span class="game-badge blocked"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg> Blocked at school</span>'
 							: "";
 				return (
 					'<article class="game-row" data-status="' +
@@ -114,7 +114,7 @@ function render() {
 					'">' +
 					'<div class="game-row-main">' +
 					'<span class="game-emoji">' +
-					g.emoji +
+					window.BannerIcons.forName(g.name) +
 					"</span>" +
 					"<div>" +
 					'<div class="game-name">' +
@@ -140,12 +140,12 @@ function render() {
 					(st === "works" ? " active" : "") +
 					'" data-id="' +
 					g.id +
-					'" data-verdict="works">✅ Works</button>' +
+					'" data-verdict="works"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg> Works</button>' +
 					'<button type="button" class="verdict-btn blocked' +
 					(st === "blocked" ? " active" : "") +
 					'" data-id="' +
 					g.id +
-					'" data-verdict="blocked">🚫 Blocked</button>' +
+					'" data-verdict="blocked"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg> Blocked</button>' +
 					"</div>" +
 					"</div>" +
 					"</article>"
@@ -179,13 +179,13 @@ function updateSummary() {
 	}
 	var untested = GAMES.length - works - blocked;
 	document.getElementById("gamesSummary").textContent =
-		"✅ " +
+		"Works: " +
 		works +
-		" work · 🚫 " +
+		" · Blocked: " +
 		blocked +
-		" blocked · ❓ " +
+		" · Untested: " +
 		untested +
-		" untested — your taps are saved on this device.";
+		" — your taps are saved on this device.";
 }
 
 document.addEventListener("DOMContentLoaded", function () {

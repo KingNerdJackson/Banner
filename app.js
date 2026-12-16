@@ -719,7 +719,7 @@ function renderLists() {
 			'<button type="button" class="quick-link" data-url="' +
 			l.url +
 			'">' +
-			l.emoji +
+			window.BannerIcons.forName(l.name) +
 			" " +
 			l.name +
 			"</button>",
@@ -729,7 +729,7 @@ function renderLists() {
 			'<button type="button" class="game-card" data-url="' +
 			g.url +
 			'"><span class="game-emoji">' +
-			g.emoji +
+			window.BannerIcons.forName(g.name) +
 			'</span><span class="game-name">' +
 			g.name +
 			'</span><span class="game-desc">' +

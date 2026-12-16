@@ -1312,3 +1312,6 @@ button, a, input, textarea, select { transition: border-color 0.15s ease, backgr
 .ai-panel { box-shadow: var(--shadow-lg); }
 .ext-dock { box-shadow: var(--shadow-lg); }
 .ext-widget { box-shadow: var(--shadow-lg); border-radius: 18px; }
+.game-icon { width: 26px; height: 26px; color: var(--accent); }
+.quick-link .game-icon { width: 17px; height: 17px; vertical-align: -3px; }
+.game-row .game-icon { width: 24px; height: 24px; }
