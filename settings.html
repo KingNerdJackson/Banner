@@ -8,8 +8,9 @@
 <script src="cloak.js"></script>
 <script src="theme.js"></script>
 <link rel="stylesheet" href="styles.css">
-<script src="settings.js" defer></script>
 <script src="ai.js" defer></script>
+<script src="extensions.js" defer></script>
+<script src="settings.js" defer></script>
 </head>
 <body>
 
@@ -23,7 +24,7 @@
 </nav>
 
 <main class="settings-page">
-	<span class="settings-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</span>
+	<span class="settings-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg>Banner Settings</span>
 
 	<!-- Theme -->
 	<section class="set-card">
@@ -118,6 +119,30 @@
 		<div class="set-row" style="margin-top:14px">
 			<span class="set-status" id="relayTestStatus">Relays are only used in Proxy mode.</span>
 			<button type="button" class="set-btn" id="testRelaysBtn">Test all relays</button>
+		</div>
+	</section>
+
+	<!-- Extensions -->
+	<section class="set-card">
+		<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a2 2 0 0 1 2 2v1h4a2 2 0 0 1 2 2v3h1a2 2 0 0 1 0 4h-1v4a2 2 0 0 1-2 2h-3v-1a2 2 0 0 0-4 0v1H5a2 2 0 0 1-2-2v-4H2a2 2 0 0 1 0-4h1V8a2 2 0 0 1 2-2h4V5a2 2 0 0 1 0-2Z" transform="translate(1 0)"/></svg>Extensions</h2>
+		<p class="set-desc">Simple add-ons for the Banner. Switch one on and it appears in the dock at the bottom-left. Or write your own below.</p>
+		<div class="set-grid" id="extensionGrid"></div>
+		<p class="set-label">Your custom extensions</p>
+		<div id="customExtList"></div>
+		<div class="set-grid" style="margin-top:10px">
+			<label class="set-field">Name
+				<input id="customExtName" type="text" placeholder="My extension">
+			</label>
+			<div class="set-field">Example
+				<button type="button" class="set-btn" id="customExtExample">Load example code</button>
+			</div>
+		</div>
+		<label class="set-field" style="margin-top:10px">JavaScript code
+			<textarea id="customExtCode" class="ext-code" spellcheck="false" placeholder="BannerExt.toast('Hello from my extension!');"></textarea>
+		</label>
+		<div class="set-row" style="margin-top:12px">
+			<span class="set-status" id="customExtStatus">Custom code runs only in your browser. Only add code you wrote or trust.</span>
+			<button type="button" class="set-btn" id="customExtAdd">Add extension</button>
 		</div>
 	</section>
 

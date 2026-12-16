@@ -299,6 +299,100 @@
 			" — " + alive + " of " + results.length + " relays answered.";
 	});
 
+	/* ---------------- Extensions ---------------- */
+	const extensionGrid = $("extensionGrid");
+	if (window.BannerExtensions) {
+		const enabled = window.BannerExtensions.enabledMap();
+		for (const ext of window.BannerExtensions.catalog) {
+			const row = document.createElement("div");
+			row.className = "opt-card";
+			row.innerHTML =
+				'<span style="font-size:1.3rem">' + ext.icon + "</span>" +
+				'<span class="opt-main">' + ext.name +
+				'<span class="opt-sub">' + ext.desc + "</span></span>";
+			const toggle = document.createElement("button");
+			toggle.type = "button";
+			toggle.className = "toggle" + (enabled[ext.id] ? " on" : "");
+			toggle.setAttribute("aria-label", "Toggle " + ext.name);
+			toggle.style.marginLeft = "auto";
+			toggle.addEventListener("click", () => {
+				const on = !toggle.classList.contains("on");
+				toggle.classList.toggle("on", on);
+				window.BannerExtensions.setEnabled(ext.id, on);
+				$("customExtStatus").textContent =
+					ext.name + (on ? " on — find it in the bottom-left dock." : " off.");
+			});
+			row.appendChild(toggle);
+			extensionGrid.appendChild(row);
+		}
+	}
+
+	function renderCustomExts() {
+		const list = $("customExtList");
+		list.innerHTML = "";
+		const customs = window.BannerExtensions ? window.BannerExtensions.customList() : [];
+		if (!customs.length) {
+			list.innerHTML = '<p class="set-status">None yet — add one below.</p>';
+			return;
+		}
+		customs.forEach((ext, i) => {
+			const row = document.createElement("div");
+			row.className = "opt-card";
+			row.style.marginBottom = "8px";
+			row.innerHTML =
+				'<span style="font-size:1.3rem">🧩</span>' +
+				'<span class="opt-main"></span>';
+			row.querySelector(".opt-main").textContent = ext.name;
+			const toggle = document.createElement("button");
+			toggle.type = "button";
+			toggle.className = "toggle" + (ext.enabled ? " on" : "");
+			toggle.style.marginLeft = "auto";
+			toggle.addEventListener("click", () => {
+				const all = window.BannerExtensions.customList();
+				all[i].enabled = !all[i].enabled;
+				window.BannerExtensions.saveCustom(all);
+				renderCustomExts();
+			});
+			const del = document.createElement("button");
+			del.type = "button";
+			del.className = "set-btn";
+			del.textContent = "Delete";
+			del.addEventListener("click", () => {
+				const all = window.BannerExtensions.customList();
+				all.splice(i, 1);
+				window.BannerExtensions.saveCustom(all);
+				renderCustomExts();
+			});
+			row.appendChild(toggle);
+			row.appendChild(del);
+			list.appendChild(row);
+		});
+	}
+	renderCustomExts();
+
+	$("customExtExample").addEventListener("click", () => {
+		$("customExtName").value = "Hello widget";
+		$("customExtCode").value =
+			"const body = BannerExt.addWidget('👋 Hello', '<p>Hi from my extension!</p>');\n" +
+			"BannerExt.toast('Hello widget opened');";
+	});
+	$("customExtAdd").addEventListener("click", () => {
+		const name = $("customExtName").value.trim();
+		const code = $("customExtCode").value.trim();
+		if (!name || !code) {
+			$("customExtStatus").textContent = "Give it a name and some code first.";
+			return;
+		}
+		const all = window.BannerExtensions.customList();
+		all.push({ name, code, enabled: true });
+		window.BannerExtensions.saveCustom(all);
+		$("customExtName").value = "";
+		$("customExtCode").value = "";
+		renderCustomExts();
+		$("customExtStatus").textContent =
+			'"' + name + '" added — tap 🧩 in the bottom-left dock to run it (reload if the dock isn\'t there yet).';
+	});
+
 	/* ---------------- Banner AI ---------------- */
 	$("aiCountStat").textContent = get("banner.aiCount", "0");
 	$("clearAiBtn").addEventListener("click", () => {

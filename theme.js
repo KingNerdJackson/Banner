@@ -1,7 +1,7 @@
 /* BannerTheme — theme + appearance, applied before first paint.
  * Loaded synchronously in <head> on every page (like cloak.js).
  *   banner.theme      : "lavender" | "forest" | "indigo" | "crimson"
- *   banner.appearance : "dark" | "light" | "system" (default dark, like Bull-33)
+ *   banner.appearance : "dark" | "light" | "system" (default light — Banner look)
  * Sets data-theme / data-appearance on <html>; styles.css does the rest.
  */
 (function () {
@@ -37,8 +37,8 @@
 	}
 
 	function apply() {
-		var theme = read("banner.theme", THEMES, "lavender");
-		var mode = read("banner.appearance", MODES, "dark");
+		var theme = read("banner.theme", THEMES, "indigo");
+		var mode = read("banner.appearance", MODES, "light");
 		var root = document.documentElement;
 		root.setAttribute("data-theme", theme);
 		root.setAttribute("data-appearance", resolvedAppearance(mode));
@@ -59,18 +59,18 @@
 		themes: THEMES,
 		modes: MODES,
 		getTheme: function () {
-			return read("banner.theme", THEMES, "lavender");
+			return read("banner.theme", THEMES, "indigo");
 		},
 		getMode: function () {
-			return read("banner.appearance", MODES, "dark");
+			return read("banner.appearance", MODES, "light");
 		},
 		setTheme: function (theme) {
-			if (THEMES.indexOf(theme) < 0) theme = "lavender";
+			if (THEMES.indexOf(theme) < 0) theme = "indigo";
 			write("banner.theme", theme);
 			apply();
 		},
 		setMode: function (mode) {
-			if (MODES.indexOf(mode) < 0) mode = "dark";
+			if (MODES.indexOf(mode) < 0) mode = "light";
 			write("banner.appearance", mode);
 			apply();
 		},

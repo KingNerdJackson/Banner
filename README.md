@@ -45,12 +45,17 @@ The pill nav bar (Search / Games / Settings) sits on every page. The
 everything applies instantly:
 
 - **Theme** — Lavender, Forest, Indigo, Crimson, each with Dark / Light /
-  System mode (dark lavender is the default look).
+  System mode (the Banner's own light Indigo is the default).
 - **Tab cloak** — preset cards plus a Custom title & favicon.
 - **Auto cloak** — open the Banner inside an `about:blank` or `blob:` tab.
 - **Panic key** — pick any key and any redirect site.
 - **Search engine** — DuckDuckGo Lite/DuckDuckGo/Google/Bing/Brave/Custom (`%s`).
 - **Proxy** — browse mode, relay cards, transport, Test all relays.
+- **Extensions** — simple add-ons (clock, sticky notes, focus timer,
+  calculator, FPS counter, playtime tracker, dice & coin, shortcut
+  helper) toggled into a bottom-left dock, plus custom extensions you
+  write yourself (name + JavaScript, stored only in your browser;
+  `BannerExt.addWidget/toast/store` API).
 - **Banner AI** stats + clear chat; **Activity data** — export/import
   backup, clear saved data, reset settings.
 
@@ -210,6 +215,7 @@ relay dropdown in `index.html`.
 | `ai.js` | Banner AI: homemade on-device assistant (chat, games, math, page summaries) |
 | `settings.html` + `settings.js` | Settings page: theme, cloak, auto cloak, panic key, search, proxy, data |
 | `theme.js` | Theme + dark/light/system, applied before first paint |
+| `extensions.js` | Simple extensions: built-in dock widgets + custom user extensions |
 | `styles.css` | All styling (no external fonts/assets) |
 | `sw.js` | Service worker — hands proxied requests to Scramjet's controller |
 | `404.html` | GitHub Pages fallback — recovers a refreshed proxied page |
