@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create — The Banner of Students</title>
+<meta name="description" content="Describe a game and a real AI builds it for you, right in the Banner.">
+<script src="cloak.js"></script>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script src="icons.js" defer></script>
+<script src="creator.js" defer></script>
+<script src="ai.js" defer></script>
+<script src="extensions.js" defer></script>
+</head>
+<body>
+<nav class="pill-nav" aria-label="Main">
+	<a class="brand" href="index.html"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V3"/><path d="M5 4c4-2.2 7 2.2 11 0v8c-4 2.2-7-2.2-11 0"/></svg> The Banner <span class="brand-accent">of Students</span></a>
+	<div class="pill-nav-links">
+		<a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search</a>
+		<a href="games.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15" cy="13" r="1" fill="currentColor"/><circle cx="18" cy="10" r="1" fill="currentColor"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 5.9 17.6c.8 0 1.6-.4 2.1-1L9.4 15h5.2l1.4 1.6c.5.6 1.3 1 2.1 1a3 3 0 0 0 2.9-2.5l.9-4.5A4.7 4.7 0 0 0 17.3 5Z"/></svg>Games</a>
+		<a href="creator.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5L8.5 20.5a2.1 2.1 0 0 1-3-3L14 5Z"/><path d="m12.5 6.5 5 5"/><path d="M19 2v3M17.5 3.5h3M5 3v2.5M3.8 4.2h2.4"/></svg>Create</a>
+		<a href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Settings</a>
+	</div>
+</nav>
+
+<main class="creator-page">
+	<header class="games-header">
+		<a class="back-link" href="index.html">← Back to Banner</a>
+		<button type="button" id="panicBtn" class="panic-btn" title="Jump to the real school site">Classroom</button>
+	</header>
+
+	<h1 class="creator-title">Game Creator</h1>
+	<p class="creator-sub">Describe any game. A real AI (Google Gemini) writes it, and you play it right here. Your games save on this device.</p>
+
+	<section class="set-card" id="keyCard">
+		<h2 class="set-title">AI key</h2>
+		<p class="set-desc" id="keyStatus">Checking…</p>
+		<div id="keySetup" class="hidden">
+			<p class="set-desc">The creator uses Google's Gemini AI with your own free key, so builds are yours and nobody else can use them up. Get one at
+			<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>
+			(sign in, tap <strong>Create API key</strong>, copy it), then paste it here. It stays in this browser only — never share it.</p>
+			<div class="creator-row">
+				<input id="keyInput" type="password" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false">
+				<button type="button" id="keySaveBtn" class="go-btn">Save key</button>
+			</div>
+		</div>
+		<div id="keyReady" class="hidden creator-row">
+			<button type="button" id="keyTestBtn" class="tool-btn">Test key</button>
+			<button type="button" id="keyRemoveBtn" class="tool-btn">Remove key</button>
+			<span id="keyTestResult" class="creator-note"></span>
+		</div>
+	</section>
+
+	<section class="set-card">
+		<h2 class="set-title">Describe your game</h2>
+		<textarea id="promptInput" rows="4" placeholder="Example: A neon space shooter where you dodge asteroids, shoot with spacebar, and fight a boss every 5 levels"></textarea>
+		<div class="creator-chips" id="ideaChips"></div>
+		<div class="creator-row">
+			<button type="button" id="buildBtn" class="go-btn creator-build">Build my game</button>
+			<span id="buildStatus" class="creator-note"></span>
+		</div>
+	</section>
+
+	<section class="set-card hidden" id="playCard">
+		<div class="creator-row creator-play-head">
+			<h2 class="set-title" id="playTitle">Your game</h2>
+			<div class="creator-row">
+				<button type="button" id="fullscreenBtn" class="tool-btn">Fullscreen</button>
+				<button type="button" id="downloadBtn" class="tool-btn">Download</button>
+				<button type="button" id="saveBtn" class="tool-btn">Save game</button>
+			</div>
+		</div>
+		<iframe id="playFrame" title="Your created game" sandbox="allow-scripts" allowfullscreen></iframe>
+		<p class="set-desc">Not quite right? Change the description above and build again, or ask for a tweak:</p>
+		<div class="creator-row">
+			<input id="tweakInput" type="text" placeholder="Example: make it faster and add double jump">
+			<button type="button" id="tweakBtn" class="tool-btn">Apply tweak</button>
+		</div>
+	</section>
+
+	<section class="set-card">
+		<h2 class="set-title">My games</h2>
+		<p class="set-desc" id="myGamesEmpty">No saved games yet — build one above and tap Save game.</p>
+		<div id="myGames" class="creator-games"></div>
+	</section>
+</main>
+</body>
+</html>

@@ -1333,3 +1333,23 @@ button, a, input, textarea, select { transition: border-color 0.15s ease, backgr
 .stall-text{flex:1 1 260px}
 .tool-btn svg.game-icon{width:17px;height:17px;vertical-align:-3px}
 .tool-btn span{margin-left:.35rem}
+
+/* Game Creator */
+.creator-page{max-width:880px;margin:0 auto;padding:1rem 1rem 4rem}
+.creator-title{font-size:2rem;margin:.6rem 0 .2rem}
+.creator-sub{opacity:.8;margin:0 0 1.2rem}
+.creator-page .set-card{margin-bottom:1rem}
+.creator-row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.creator-row input[type="text"],.creator-row input[type="password"]{flex:1 1 240px;padding:.65rem .8rem;border-radius:10px;border:1px solid var(--border,#ccc);background:var(--surface,#fff);color:inherit;font:inherit}
+#promptInput{width:100%;box-sizing:border-box;padding:.8rem;border-radius:12px;border:1px solid var(--border,#ccc);background:var(--surface,#fff);color:inherit;font:inherit;resize:vertical}
+.creator-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:.7rem 0}
+.creator-chip{border:1px solid var(--border,#ccc);background:var(--surface-2,#eef0ff);color:inherit;border-radius:999px;padding:.35rem .75rem;cursor:pointer;font:inherit;font-size:.85rem}
+.creator-chip:hover{filter:brightness(1.05)}
+.creator-build{padding:.7rem 1.4rem;font-size:1rem}
+.creator-build:disabled{opacity:.55;cursor:wait}
+.creator-note{opacity:.75;font-size:.9rem}
+#playFrame{width:100%;height:min(70vh,640px);border:1px solid var(--border,#ccc);border-radius:14px;background:#000;margin:.6rem 0}
+.creator-play-head{justify-content:space-between}
+.creator-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.8rem}
+.creator-game-card{display:flex;flex-direction:column;gap:.45rem;padding:.9rem;border:1px solid var(--border,#ddd);border-radius:14px;background:var(--surface,#fff)}
+.hidden{display:none!important}
