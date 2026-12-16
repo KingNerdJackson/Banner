@@ -1074,3 +1074,16 @@ h2 { font-size: 1.15rem; margin: 0 0 10px; }
 }
 /* Nav bar belongs to home/games/settings — never over the proxy toolbar. */
 body.in-browser .pill-nav { display: none; }
+/* Custom hand-drawn button icons (no plain emoji in buttons). */
+.btn-icon { width: 16px; height: 16px; vertical-align: -3px; color: var(--accent); }
+.mode-title .btn-icon { width: 20px; height: 20px; vertical-align: -4px; }
+h2 .btn-icon, .settings-link-card .btn-icon { width: 19px; height: 19px; vertical-align: -3px; }
+.brand-icon { width: 19px; height: 19px; vertical-align: -3px; color: var(--accent); }
+.hero-icon { width: 34px; height: 34px; vertical-align: -5px; color: var(--accent); }
+.ai-chip .btn-icon { width: 14px; height: 14px; vertical-align: -2px; }
+.ai-attach-btn .btn-icon { width: 19px; height: 19px; vertical-align: -4px; }
+.segmented .btn-icon { color: inherit; }
+.ext-dock-btn { color: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
+.ext-icon { width: 22px; height: 22px; }
+.ext-row-icon { display: inline-flex; color: var(--accent); }
+.ext-row-icon .ext-icon { width: 24px; height: 24px; }

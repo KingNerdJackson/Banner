@@ -136,6 +136,13 @@
 		'<path fill="url(#bannerAiGrad)" opacity="0.85" d="M19 14l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14z"/>' +
 		"</svg>";
 
+	const chipIcon = (paths) =>
+		'<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
+	const ICON_FILE = chipIcon('<path d="M6 3h8l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>');
+	const ICON_BULB = chipIcon('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3Z"/>');
+	const ICON_GAMEPAD = chipIcon('<path d="M6 12h4M8 10v4"/><circle cx="15" cy="13" r="1" fill="currentColor"/><circle cx="18" cy="10" r="1" fill="currentColor"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 5.9 17.6c.8 0 1.6-.4 2.1-1L9.4 15h5.2l1.4 1.6c.5.6 1.3 1 2.1 1a3 3 0 0 0 2.9-2.5l.9-4.5A4.7 4.7 0 0 0 17.3 5Z"/>');
+	const ICON_HELP = chipIcon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>');
+
 	const fab = document.createElement("button");
 	fab.type = "button";
 	fab.id = "aiFab";
@@ -159,13 +166,13 @@
 		'<div id="aiMessages" class="ai-messages"></div>' +
 		'<div id="aiPageChip" class="ai-page-chip hidden"></div>' +
 		'<div class="ai-quick">' +
-		'<button type="button" class="ai-chip" data-ai-quick="page-summary">📄 Summarize this page</button>' +
-		'<button type="button" class="ai-chip" data-ai-quick="page-explain">💡 Explain this page simply</button>' +
-		'<button type="button" class="ai-chip" data-ai-quick="games">🎮 What should I play?</button>' +
-		'<button type="button" class="ai-chip" data-ai-quick="help">❓ What can you do?</button>' +
+		'<button type="button" class="ai-chip" data-ai-quick="page-summary">' + ICON_FILE + ' Summarize this page</button>' +
+		'<button type="button" class="ai-chip" data-ai-quick="page-explain">' + ICON_BULB + ' Explain this page simply</button>' +
+		'<button type="button" class="ai-chip" data-ai-quick="games">' + ICON_GAMEPAD + ' What should I play?</button>' +
+		'<button type="button" class="ai-chip" data-ai-quick="help">' + ICON_HELP + ' What can you do?</button>' +
 		"</div>" +
 		'<div class="ai-input-row">' +
-		'<button type="button" id="aiAttachBtn" class="ai-attach-btn" title="Attach the page you are viewing">📄</button>' +
+		'<button type="button" id="aiAttachBtn" class="ai-attach-btn" title="Attach the page you are viewing">' + ICON_FILE + '</button>' +
 		'<textarea id="aiInput" rows="1" placeholder="Ask anything…"></textarea>' +
 		'<button type="button" id="aiSendBtn" class="go-btn">Send</button>' +
 		"</div>" +
@@ -249,7 +256,7 @@
 	function greeting() {
 		return "Hi" + (userName ? " " + userName : "") + "! I'm Banner AI — homemade, " +
 			"built right into this page. I can chat, pick games, do math, help with " +
-			"the Banner, and summarize or explain the page you're viewing (tap 📄). " +
+			"the Banner, and summarize or explain the page you're viewing (tap the page button). " +
 			"Ask \"what can you do?\" for the full list.";
 	}
 
@@ -273,7 +280,7 @@
 		els.aiPageChip.classList.remove("hidden");
 		els.aiPageChip.innerHTML = "";
 		const label = document.createElement("span");
-		label.textContent = "📄 Page attached: " + (pageContext.title || pageContext.url) +
+		label.textContent = "Page attached: " + (pageContext.title || pageContext.url) +
 			(pageContext.text ? "" : " (address only — page text unreadable in Embed mode)");
 		const detach = document.createElement("button");
 		detach.type = "button";
@@ -320,7 +327,7 @@
 		if (!page) {
 			addMessage("model",
 				"You're on the Banner home page, so there's no page to attach. " +
-				"Open a site or game first, then tap 📄.");
+				"Open a site or game first, then tap the page button.");
 			return false;
 		}
 		pageContext = page;
@@ -542,7 +549,7 @@
 		return "Here's what I can do — all homemade, all on your device:\n" +
 			"- **Chat** — say hi, tell me your name, ask for a joke or a fun fact\n" +
 			"- **Games** — \"what should I play?\", \"recommend an FPS\", \"open Krunker\"\n" +
-			"- **This page** — open a site, tap 📄, then \"summarize\", \"explain simply\", " +
+			"- **This page** — open a site, tap the page button, then \"summarize\", \"explain simply\", " +
 			"\"list headings\", \"find <word>\", \"how long to read?\"\n" +
 			"- **Math** — \"what's 15% of 80\", \"sqrt(144) + 3^2\", \"half of 46\"\n" +
 			"- **Banner help** — proxy vs embed, relays, cloak, panic key, page not loading\n" +
@@ -576,7 +583,7 @@
 		const findMatch = raw.match(/find\s+["“]?([^"”]+?)["”]?\s*(?:on (?:this|the) page)?\s*$/i);
 		if (pageKind || (findMatch && has("find")) || has("this page")) {
 			if (!pageContext && !attachPageSilent()) {
-				return { text: "Open a site or game first (Proxy mode works best), then ask me about the page — or tap 📄 to attach it." };
+				return { text: "Open a site or game first (Proxy mode works best), then ask me about the page — or tap the page button to attach it." };
 			}
 			if (findMatch && has("find") && !pageKind) {
 				const term = findMatch[1].trim();
@@ -665,12 +672,12 @@
 		// Honest fallback
 		return {
 			text: "That one's outside my homemade brain — I don't want to make something up. " +
-				"I'm best at **game picks**, **page summaries/explanations** (tap 📄), **math**, " +
+				"I'm best at **game picks**, **page summaries/explanations** (tap the page button), **math**, " +
 				"and **Banner help**. Try one of these:",
 			actions: [
-				{ label: "🎮 What should I play?", ask: "what should i play" },
-				{ label: "📄 Summarize this page", ask: "summarize this page" },
-				{ label: "❓ What can you do?", ask: "what can you do" },
+				{ label: "What should I play?", ask: "what should i play" },
+				{ label: "Summarize this page", ask: "summarize this page" },
+				{ label: "What can you do?", ask: "what can you do" },
 			],
 		};
 	}
@@ -688,7 +695,7 @@
 		question = (question || "").trim();
 		if (!question) return;
 		addMessage("user", question, pageContext
-			? { pageChip: "📄 " + (pageContext.title || pageContext.url) }
+			? { pageChip: "Page: " + (pageContext.title || pageContext.url) }
 			: null);
 		const reply = think(question);
 		storeSet("banner.aiCount", String((parseInt(storeGet("banner.aiCount") || "0", 10) || 0) + 1));

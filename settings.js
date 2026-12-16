@@ -307,7 +307,7 @@
 			const row = document.createElement("div");
 			row.className = "opt-card";
 			row.innerHTML =
-				'<span style="font-size:1.3rem">' + ext.icon + "</span>" +
+				'<span class="ext-row-icon">' + ext.icon + "</span>" +
 				'<span class="opt-main">' + ext.name +
 				'<span class="opt-sub">' + ext.desc + "</span></span>";
 			const toggle = document.createElement("button");
@@ -340,7 +340,7 @@
 			row.className = "opt-card";
 			row.style.marginBottom = "8px";
 			row.innerHTML =
-				'<span style="font-size:1.3rem">🧩</span>' +
+				'<span class="ext-row-icon">' + (window.BannerExtensions ? window.BannerExtensions.puzzleIcon : "") + "</span>" +
 				'<span class="opt-main"></span>';
 			row.querySelector(".opt-main").textContent = ext.name;
 			const toggle = document.createElement("button");
@@ -390,7 +390,7 @@
 		$("customExtCode").value = "";
 		renderCustomExts();
 		$("customExtStatus").textContent =
-			'"' + name + '" added — tap 🧩 in the bottom-left dock to run it (reload if the dock isn\'t there yet).';
+			'"' + name + '" added — tap its puzzle button in the bottom-left dock to run it (reload if the dock isn\'t there yet).';
 	});
 
 	/* ---------------- Banner AI ---------------- */
