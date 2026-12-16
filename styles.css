@@ -1072,3 +1072,5 @@ h2 { font-size: 1.15rem; margin: 0 0 10px; }
 	color: var(--text);
 	resize: vertical;
 }
+/* Nav bar belongs to home/games/settings — never over the proxy toolbar. */
+body.in-browser .pill-nav { display: none; }
