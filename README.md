@@ -58,6 +58,25 @@ One caveat: while the keyboard focus is inside the proxied page itself
 the Banner — use the panic button in the toolbar instead, which always
 works.
 
+## AI assistant
+
+The gradient **AI** button (bottom-right) opens a chat assistant powered
+by Google Gemini. It runs on **your own free API key**: get one at
+[aistudio.google.com/apikey](https://aistudio.google.com/apikey), paste it
+into the panel once, and it's saved only in your browser on that device,
+sent only to Google. The key is never in the site code — never put one
+there, this repo is public and it would be stolen.
+
+- **Chat** — ask anything; history is kept on the device (Clear wipes it).
+- **Ask about this page** — tap 📄 (or *Summarize/Explain this page*) while
+  viewing a site in Proxy mode and the page's title + visible text are
+  attached to your question. In Embed mode only the address can be
+  attached (the page itself is unreadable). Nothing is attached unless
+  you tap it.
+- Answers are kept family-friendly. Free-tier keys have rate limits, and
+  some school networks block Google's AI endpoint — if it can't connect,
+  try at home.
+
 ## How to put it online (GitHub Pages — free, no server)
 
 You need a **real https:// address**. Service workers don't work from a
@@ -167,6 +186,7 @@ relay dropdown in `index.html`.
 | `app.js` | All the logic: boot, relay probing, transport switching, navigation, embed mode, session save/resume |
 | `games.html` + `games.js` | Games page: 25 verified games with Works/Blocked toggles |
 | `cloak.js` | Tab cloak presets + panic key/button (shared by both pages) |
+| `ai.js` | AI panel: Gemini chat + ask-about-this-page (visitor's own key, on-device only) |
 | `styles.css` | All styling (no external fonts/assets) |
 | `sw.js` | Service worker — hands proxied requests to Scramjet's controller |
 | `404.html` | GitHub Pages fallback — recovers a refreshed proxied page |
