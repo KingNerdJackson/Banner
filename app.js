@@ -452,9 +452,7 @@ async function boot() {
 			navigator.serviceWorker.controller?.postMessage("keepalive");
 		}, 15000);
 
-		frame = controller.createFrame(els.proxyFrame, {
-			plugins: [new window.$scramjetUtils.HttpCachePlugin()],
-		});
+		restoreTabs();
 
 		if (warned) {
 			setStatus(
@@ -561,6 +559,206 @@ function embedGo(url) {
 	document.body.classList.add("in-browser");
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Tabs (Proxy mode): several pages open at once, like a real browser. */
+/* `frame`/`currentUrl` always point at the active tab, so the rest of */
+/* the app (toolbar, AI page help, session save) keeps working.       */
+/* ------------------------------------------------------------------ */
+const TABS_KEY = "banner.tabs";
+const MAX_TABS = 8;
+let tabs = [];
+let activeTabId = null;
+let tabSeq = 0;
+
+function activeTab() {
+	return tabs.find((t) => t.id === activeTabId) || null;
+}
+
+function persistTabs() {
+	try {
+		localStorage.setItem(
+			TABS_KEY,
+			JSON.stringify({
+				urls: tabs.map((t) => t.url),
+				active: Math.max(0, tabs.findIndex((t) => t.id === activeTabId)),
+			}),
+		);
+	} catch {
+		/* storage blocked */
+	}
+}
+
+function tabLabel(tab) {
+	if (tab.title) return tab.title;
+	if (!tab.url) return "New tab";
+	try {
+		return new URL(tab.url).hostname.replace(/^www\./, "");
+	} catch {
+		return tab.url;
+	}
+}
+
+function renderTabStrip() {
+	if (!els.tabStrip) return;
+	els.tabStrip.innerHTML = "";
+	for (const tab of tabs) {
+		const el = document.createElement("div");
+		el.className = "browser-tab" + (tab.id === activeTabId ? " active" : "");
+		el.setAttribute("role", "tab");
+		el.title = tab.url || "New tab";
+		const label = document.createElement("span");
+		label.className = "browser-tab-label";
+		label.textContent = tabLabel(tab);
+		const close = document.createElement("button");
+		close.type = "button";
+		close.className = "browser-tab-close";
+		close.title = "Close tab (Alt+W)";
+		close.innerHTML = window.BannerIcons ? window.BannerIcons.icon("x") : "×";
+		close.addEventListener("click", (e) => {
+			e.stopPropagation();
+			closeTab(tab.id);
+		});
+		el.append(label, close);
+		el.addEventListener("click", () => activateTab(tab.id));
+		els.tabStrip.append(el);
+	}
+	const add = document.createElement("button");
+	add.type = "button";
+	add.className = "browser-tab-add";
+	add.title = "New tab (Alt+T)";
+	add.innerHTML = window.BannerIcons ? window.BannerIcons.icon("plus") : "+";
+	add.addEventListener("click", () => openNewTab(""));
+	els.tabStrip.append(add);
+}
+
+function createTab(url) {
+	const iframe = document.createElement("iframe");
+	iframe.className = "proxy-frame hidden";
+	iframe.title = "Proxied page";
+	iframe.setAttribute("allowfullscreen", "");
+	iframe.setAttribute(
+		"allow",
+		"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen",
+	);
+	els.frameWrap.append(iframe);
+	const tabFrame = controller.createFrame(iframe, {
+		plugins: [new window.$scramjetUtils.HttpCachePlugin()],
+	});
+	const tab = {
+		id: ++tabSeq,
+		url: url || "",
+		title: "",
+		iframe,
+		frame: tabFrame,
+		loaded: false,
+	};
+	iframe.addEventListener("load", () => {
+		if (tab.id === activeTabId) updateAddressSoon();
+		refreshTabTitle(tab);
+	});
+	tabs.push(tab);
+	return tab;
+}
+
+function refreshTabTitle(tab) {
+	try {
+		const t = tab.iframe.contentDocument && tab.iframe.contentDocument.title;
+		if (t && t !== tab.title) {
+			tab.title = t.slice(0, 60);
+			renderTabStrip();
+		}
+	} catch {
+		/* cross-origin moment; keep hostname label */
+	}
+}
+
+function activateTab(id) {
+	const tab = tabs.find((t) => t.id === id);
+	if (!tab) return;
+	activeTabId = id;
+	for (const t of tabs) {
+		const on = t.id === id;
+		t.iframe.classList.toggle("hidden", !on);
+		// The AI's page help reads #proxyFrame — always the active tab.
+		if (on) t.iframe.id = "proxyFrame";
+		else t.iframe.removeAttribute("id");
+	}
+	frame = tab.frame;
+	currentUrl = tab.url;
+	els.addressBar.value = tab.url;
+	if (!tab.loaded && tab.url) {
+		tab.loaded = true;
+		tab.frame.go(tab.url);
+		armStallTimer();
+	}
+	renderTabStrip();
+	persistTabs();
+}
+
+function closeTab(id) {
+	const idx = tabs.findIndex((t) => t.id === id);
+	if (idx === -1) return;
+	const [tab] = tabs.splice(idx, 1);
+	tab.iframe.remove();
+	if (tabs.length === 0) {
+		activeTabId = null;
+		frame = null;
+		currentUrl = "";
+		persistTabs();
+		showHomeView();
+		return;
+	}
+	if (activeTabId === id) {
+		activateTab(tabs[Math.min(idx, tabs.length - 1)].id);
+	} else {
+		renderTabStrip();
+		persistTabs();
+	}
+}
+
+async function openNewTab(url) {
+	showBrowserView();
+	try {
+		await boot();
+	} catch (err) {
+		setStatus("Error: " + err.message, "error");
+		showHomeView();
+		return;
+	}
+	if (tabs.length >= MAX_TABS) {
+		setStatus("That's " + MAX_TABS + " tabs — close one to open another.", "warn");
+		return;
+	}
+	const tab = createTab(url || "");
+	activateTab(tab.id);
+	if (url) {
+		recordNavigation(url);
+		tab.loaded = true;
+		tab.frame.go(url);
+		armStallTimer();
+	} else {
+		els.addressBar.value = "";
+		els.addressBar.placeholder = "Type an address or search, then press Enter";
+		els.addressBar.focus();
+	}
+}
+
+function restoreTabs() {
+	if (tabs.length > 0) return;
+	let saved = null;
+	try {
+		saved = JSON.parse(localStorage.getItem(TABS_KEY) || "null");
+	} catch {
+		saved = null;
+	}
+	const urls = saved && Array.isArray(saved.urls) ? saved.urls.slice(0, MAX_TABS) : [];
+	if (urls.length === 0) return;
+	for (const url of urls) createTab(url);
+	const idx = Math.min(saved.active || 0, tabs.length - 1);
+	activateTab(tabs[idx].id);
+}
+
 async function go(url) {
 	if (!url) return;
 	recordNavigation(url);
@@ -585,7 +783,19 @@ async function go(url) {
 	}
 	els.errorBox.classList.add("hidden");
 	hideLoading();
+	let tab = activeTab();
+	if (!tab) {
+		tab = createTab(url);
+		activateTab(tab.id);
+	}
+	tab.url = url;
+	tab.title = "";
+	tab.loaded = true;
+	currentUrl = url;
+	frame = tab.frame;
 	frame.go(url);
+	renderTabStrip();
+	persistTabs();
 	updateAddressSoon();
 	armStallTimer();
 }
@@ -763,7 +973,13 @@ function renderLists() {
 	for (const btn of document.querySelectorAll(
 		".quick-link, .game-card",
 	)) {
-		btn.addEventListener("click", () => go(btn.dataset.url));
+		btn.addEventListener("click", (e) => {
+			if ((e.ctrlKey || e.metaKey || e.shiftKey) && state.mode === "proxy") {
+				openNewTab(btn.dataset.url);
+			} else {
+				go(btn.dataset.url);
+			}
+		});
 	}
 }
 
@@ -803,7 +1019,8 @@ function wire() {
 		els.reloadBtn.innerHTML = ic("reload");
 		els.switchRelayBtn.innerHTML = ic("swap") + "<span>Switch relay</span>";
 		els.fullscreenBtn.innerHTML = ic("expand");
-		els.newTabBtn.innerHTML = ic("external") + "<span>New tab</span>";
+		els.newTabBtn.innerHTML = ic("plus") + "<span>New tab</span>";
+		if (els.popOutBtn) els.popOutBtn.innerHTML = ic("external");
 	}
 	els.fullscreenBtn.addEventListener("click", () => {
 		const target = els.browserView;
@@ -813,14 +1030,16 @@ function wire() {
 			target.requestFullscreen();
 		}
 	});
-	els.newTabBtn.addEventListener("click", () => {
-		const url = frame ? currentFrameUrl() : currentUrl;
-		window.open(
-			abs("index.html") + "?go=" + encodeURIComponent(url),
-			"_blank",
-			"noopener",
-		);
-	});
+	els.newTabBtn.addEventListener("click", () => openNewTab(""));
+	if (els.popOutBtn)
+		els.popOutBtn.addEventListener("click", () => {
+			const url = frame ? currentFrameUrl() : currentUrl;
+			window.open(
+				abs("index.html") + "?go=" + encodeURIComponent(url),
+				"_blank",
+				"noopener",
+			);
+		});
 	els.addressBar.addEventListener("keydown", (e) => {
 		if (e.key === "Enter") {
 			const url = parseInput(els.addressBar.value);
@@ -839,6 +1058,14 @@ function wire() {
 		go(currentEmbedUrl);
 	});
 	document.addEventListener("keydown", (e) => {
+		if (e.altKey && (e.key === "t" || e.key === "T")) {
+			e.preventDefault();
+			if (state.mode === "proxy") openNewTab("");
+		}
+		if (e.altKey && (e.key === "w" || e.key === "W")) {
+			e.preventDefault();
+			if (activeTabId !== null) closeTab(activeTabId);
+		}
 		if (
 			e.key === "Escape" &&
 			!els.embedView.classList.contains("hidden")
@@ -852,11 +1079,17 @@ function wire() {
 	}
 	// Save the session if the tab closes or crashes.
 	window.addEventListener("beforeunload", saveSession);
-	els.proxyFrame.addEventListener("load", updateAddressSoon);
 	// Refresh the address bar while browsing (in-page navigation).
 	setInterval(() => {
 		if (frame && !els.browserView.classList.contains("hidden")) {
 			const u = currentFrameUrl();
+			const tab = activeTab();
+			if (tab && u && u !== tab.url) {
+				tab.url = u;
+				currentUrl = u;
+				persistTabs();
+			}
+			if (tab) refreshTabTitle(tab);
 			if (u && u !== els.addressBar.value) {
 				els.addressBar.value = u;
 				recordNavigation(u);
@@ -884,7 +1117,9 @@ document.addEventListener("DOMContentLoaded", () => {
 		"gamesGrid",
 		"loadingOverlay",
 		"loadingText",
-		"proxyFrame",
+		"frameWrap",
+		"tabStrip",
+		"popOutBtn",
 		"addressBar",
 		"homeBtn",
 		"backBtn",

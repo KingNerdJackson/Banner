@@ -110,6 +110,7 @@
 
 <!-- ========================== PROXY BROWSER VIEW ========================== -->
 <div id="browserView" class="hidden">
+	<div id="tabStrip" class="tab-strip" role="tablist" aria-label="Open tabs"></div>
 	<div class="toolbar">
 		<button type="button" id="homeBtn" class="tool-btn" title="Back to the home page">⌂ Home</button>
 		<button type="button" id="backBtn" class="tool-btn" title="Back">←</button>
@@ -118,7 +119,8 @@
 		<input id="addressBar" type="text" spellcheck="false" aria-label="Address — type a new address and press Enter">
 		<button type="button" id="switchRelayBtn" class="tool-btn" title="Page not loading? Try the next relay">⇄ Switch relay</button>
 		<button type="button" id="fullscreenBtn" class="tool-btn" title="Fullscreen">⛶</button>
-		<button type="button" id="newTabBtn" class="tool-btn" title="Open this page in a new tab">↗ New tab</button>
+		<button type="button" id="newTabBtn" class="tool-btn" title="New tab in the Banner (Alt+T)">New tab</button>
+		<button type="button" id="popOutBtn" class="tool-btn" title="Open this page in a real browser tab">Pop out</button>
 		<button type="button" id="panicToolBtn" class="tool-btn" title="Jump to the real school site">Classroom</button>
 	</div>
 	<div id="stallBar" class="stall-bar hidden">
@@ -127,8 +129,7 @@
 		<button type="button" id="stallReloadBtn" class="tool-btn">Reload</button>
 		<button type="button" id="stallDismissBtn" class="tool-btn" title="Dismiss">✕</button>
 	</div>
-	<iframe id="proxyFrame" title="Proxied page" allowfullscreen
-		allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
+	<div id="frameWrap" class="frame-wrap"></div>
 </div>
 
 <!-- =========================== EMBED VIEW =========================== -->
