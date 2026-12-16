@@ -587,6 +587,7 @@ async function go(url) {
 	hideLoading();
 	frame.go(url);
 	updateAddressSoon();
+	armStallTimer();
 }
 
 // Decode the real URL of the page currently in the proxy frame, from its
@@ -610,6 +611,28 @@ function updateAddressSoon() {
 	}, 800);
 }
 
+/* Stall helper: big games can take a while through a relay, and a slow
+   relay looks exactly like a frozen game. After 25s on the same page,
+   offer the two things that actually help. */
+let stallTimer = null;
+function hideStallBar() {
+	if (els.stallBar) els.stallBar.classList.add("hidden");
+}
+function armStallTimer() {
+	clearTimeout(stallTimer);
+	hideStallBar();
+	const url = currentUrl;
+	stallTimer = setTimeout(() => {
+		if (
+			currentUrl === url &&
+			!els.browserView.classList.contains("hidden") &&
+			els.stallBar
+		) {
+			els.stallBar.classList.remove("hidden");
+		}
+	}, 25000);
+}
+
 async function switchRelay() {
 	if (!controller) return;
 	const current = state.relay;
@@ -621,6 +644,7 @@ async function switchRelay() {
 	try {
 		await applyTransport(state.transportKind, next);
 		frame.reload();
+		armStallTimer();
 	} catch (err) {
 		setStatus("Relay switch failed: " + err.message, "error");
 	}
@@ -756,8 +780,31 @@ function wire() {
 	els.homeBtn.addEventListener("click", showHomeView);
 	els.backBtn.addEventListener("click", () => frame && frame.back());
 	els.forwardBtn.addEventListener("click", () => frame && frame.forward());
-	els.reloadBtn.addEventListener("click", () => frame && frame.reload());
+	els.reloadBtn.addEventListener("click", () => {
+		if (frame) frame.reload();
+		armStallTimer();
+	});
 	els.switchRelayBtn.addEventListener("click", switchRelay);
+	if (els.stallSwitchBtn)
+		els.stallSwitchBtn.addEventListener("click", switchRelay);
+	if (els.stallReloadBtn)
+		els.stallReloadBtn.addEventListener("click", () => {
+			if (frame) frame.reload();
+			armStallTimer();
+		});
+	if (els.stallDismissBtn)
+		els.stallDismissBtn.addEventListener("click", hideStallBar);
+	// Custom drawn icons on the toolbar (no plain glyphs).
+	if (window.BannerIcons) {
+		const ic = (n) => window.BannerIcons.icon(n);
+		els.homeBtn.innerHTML = ic("home") + "<span>Home</span>";
+		els.backBtn.innerHTML = ic("back");
+		els.forwardBtn.innerHTML = ic("forward");
+		els.reloadBtn.innerHTML = ic("reload");
+		els.switchRelayBtn.innerHTML = ic("swap") + "<span>Switch relay</span>";
+		els.fullscreenBtn.innerHTML = ic("expand");
+		els.newTabBtn.innerHTML = ic("external") + "<span>New tab</span>";
+	}
 	els.fullscreenBtn.addEventListener("click", () => {
 		const target = els.browserView;
 		if (document.fullscreenElement) {
@@ -853,6 +900,10 @@ document.addEventListener("DOMContentLoaded", () => {
 		"embedNewTabBtn",
 		"panicBtn",
 		"panicToolBtn",
+		"stallBar",
+		"stallSwitchBtn",
+		"stallReloadBtn",
+		"stallDismissBtn",
 		"panicEmbedBtn",
 		"resumeCard",
 		"resumeText",

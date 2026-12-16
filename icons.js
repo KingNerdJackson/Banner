@@ -54,9 +54,22 @@
 		"Math Playground": I.puzzle,
 	};
 
+	const UI = {
+		home: svg('<path d="m4 11 8-7 8 7"/><path d="M6 9.5V20a1 1 0 0 0 1 1h3v-6h4v6h3a1 1 0 0 0 1-1V9.5"/>'),
+		back: svg('<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>'),
+		forward: svg('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'),
+		reload: svg('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/>'),
+		swap: svg('<path d="M4 7h13"/><path d="m14 4 3 3-3 3"/><path d="M20 17H7"/><path d="m10 14-3 3 3 3"/>'),
+		expand: svg('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>'),
+		external: svg('<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>'),
+		clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
+	};
 	window.BannerIcons = {
 		forName(name) {
 			return BY_NAME[name] || I.gamepad;
+		},
+		icon(name) {
+			return UI[name] || I.gamepad;
 		},
 	};
 })();

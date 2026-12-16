@@ -1326,3 +1326,10 @@ button, a, input, textarea, select { transition: border-color 0.15s ease, backgr
 	-webkit-backdrop-filter: blur(14px);
 	border-bottom: 1px solid var(--border);
 }
+
+/* Stall helper bar + toolbar icons */
+.stall-bar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.5rem .8rem;background:var(--surface-2,#eef0ff);border-bottom:1px solid var(--border,#d8dcf5);font-size:.9rem}
+.stall-bar.hidden{display:none}
+.stall-text{flex:1 1 260px}
+.tool-btn svg.game-icon{width:17px;height:17px;vertical-align:-3px}
+.tool-btn span{margin-left:.35rem}

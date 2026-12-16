@@ -16,7 +16,7 @@
 // Every URL here was verified to resolve (2026-11-20).
 var GAMES = [
 	{ id: "youtube", name: "YouTube", emoji: "▶️", desc: "Videos, music & streams", cat: "Video", url: "https://www.youtube.com/" },
-	{ id: "poki", name: "Poki", emoji: "🎮", desc: "1,500+ free browser games", cat: "Portal", url: "https://poki.com/" },
+	{ id: "poki", name: "Poki", emoji: "🎮", desc: "1,500+ games — may error through some relays; try Switch relay", cat: "Portal", url: "https://poki.com/" },
 	{ id: "crazygames", name: "CrazyGames", emoji: "🕹️", desc: "4,500+ free games", cat: "Portal", url: "https://www.crazygames.com/" },
 	{ id: "coolmath", name: "Cool Math Games", emoji: "🧮", desc: "Puzzles, classics & more", cat: "Portal", url: "https://www.coolmathgames.com/" },
 	{ id: "hooda", name: "Hooda Math", emoji: "➗", desc: "1,000+ math & logic games", cat: "Portal", url: "https://www.hoodamath.com/" },
