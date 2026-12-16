@@ -93,7 +93,7 @@ const QUICK_LINKS = [
 	{ name: "YouTube", url: "https://www.youtube.com/", emoji: "▶️" },
 	{ name: "Google", url: "https://www.google.com/", emoji: "🔍" },
 	{ name: "Wikipedia", url: "https://www.wikipedia.org/", emoji: "📚" },
-	{ name: "DuckDuckGo", url: "https://duckduckgo.com/", emoji: "🦆" },
+	{ name: "DuckDuckGo", url: "https://lite.duckduckgo.com/lite/", emoji: "🦆" },
 ];
 
 // Every URL here was verified to resolve (2026-11-20). In Proxy mode all
