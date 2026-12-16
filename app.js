@@ -38,14 +38,15 @@ const abs = (p) => new URL(p, BASE).href;
 /* button. List refreshed 2026-12-15: the previous eight (harvested    */
 /* from reference proxies) were all dead or accepted handshakes but    */
 /* forwarded nothing (SSL connect error / empty reply on real loads).  */
+/* The four below were verified the same day with real proxied page    */
+/* loads (example.com on each; youtube.com via lichology.com). Pruned  */
+/* that day: wisp.terbiumon.top + proxy.crllect.dev (no answer),       */
+/* anura.pro (answers probe, cannot connect to targets).               */
 /* ------------------------------------------------------------------ */
 const WISP_RELAYS = [
-	"wss://wisp.terbiumon.top/",
-	"wss://wisp.mercurywork.shop/",
-	"wss://anura.pro/",
-	"wss://proxy.crllect.dev/wisp/",
-	"wss://definitelyscience.com/wisp/",
 	"wss://lichology.com/wisp/",
+	"wss://wisp.mercurywork.shop/",
+	"wss://definitelyscience.com/wisp/",
 	"wss://mages.io/wisp/",
 ];
 
@@ -619,6 +620,15 @@ async function switchRelay() {
 /* ------------------------------------------------------------------ */
 function syncSettingsUI() {
 	els.transportSelect.value = state.transportKind;
+	// Relay options are built from WISP_RELAYS so the dropdown can never
+	// go stale when the relay list is refreshed (it did once: index.html
+	// hardcoded the old relays).
+	els.relaySelect.innerHTML =
+		'<option value="auto">Auto — fastest relay that answers</option>' +
+		WISP_RELAYS.map(
+			(url) =>
+				'<option value="' + url + '">' + relayLabel(url) + "</option>",
+		).join("");
 	els.relaySelect.value =
 		state.relay === "auto" || WISP_RELAYS.includes(state.relay)
 			? state.relay
