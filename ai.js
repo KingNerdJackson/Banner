@@ -1,68 +1,130 @@
 "use strict";
 /*
- * The Banner of Students — AI panel.
+ * The Banner of Students — Banner AI.
  *
- * A chat assistant plus "ask about this page", powered by Google Gemini
- * with the visitor's OWN API key. The key is pasted once and stored only
- * in this browser's localStorage on this device; it is sent only to
- * Google's API. It is NEVER in the site code (this repo is public — a
- * key in code would be stolen). No key, no AI: the panel shows setup.
+ * A homemade assistant: the whole brain is the code in this file.
+ * No outside AI service, no API key, no network calls — it runs
+ * entirely on the visitor's device, so it also works where outside
+ * AI sites are blocked. It is a rule-based engine (intent matching,
+ * a small knowledge base, a math parser, and extractive page
+ * analysis), not a giant language model: great at Banner help, game
+ * picks, math, and summarizing/explaining the page you're viewing;
+ * honest when a question is outside what it knows.
  *
  * Page help: in Proxy mode the proxied frame is same-origin, so the
- * panel can read the page's title and visible text and attach them to
- * the question. In Embed mode the frame is cross-origin and unreadable,
- * so only the address is attached. Nothing is attached unless the user
- * taps "Ask about this page" or a page quick-prompt.
+ * panel can read the page's title, headings, links and visible text.
+ * In Embed mode the frame is cross-origin and unreadable, so only the
+ * address is known. Nothing is read until the user asks about the page.
  */
 (function () {
-	const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
-	const KEY_STORE = "banner.geminiKey";
-	const MODEL_STORE = "banner.geminiModel";
 	const HISTORY_STORE = "banner.aiHistory";
-	const PAGE_TEXT_CAP = 12000;
-	const HISTORY_CAP = 24; // turns kept (user+model pairs count as 2)
-	// Only used if model discovery fails; discovery is the normal path.
-	const FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"];
-	const SYSTEM =
-		"You are the friendly AI assistant inside The Banner of Students, a web proxy " +
-		"and games hub. Help the user chat, understand pages they are viewing, pick " +
-		"games, and answer questions. Keep every answer family-friendly (PG). Be " +
-		"concise and clear; use short paragraphs or simple lists. If page content " +
-		"is attached, base your answer on it and say when something is not in it.";
+	const NAME_STORE = "banner.aiName";
+	const PAGE_TEXT_CAP = 60000;
+	const HISTORY_CAP = 24;
 
-	/* ---------------- storage (may throw in odd embeds) ---------------- */
-	function storeGet(key) {
-		try {
-			return localStorage.getItem(key);
-		} catch {
-			return null;
-		}
-	}
+	/* ---------------- knowledge ---------------- */
+	const GAMES = [
+		{ name: "YouTube", url: "https://www.youtube.com/", cat: "Video", tags: "video music watch stream", desc: "Videos, music & streams" },
+		{ name: "Poki", url: "https://poki.com/", cat: "Portal", tags: "portal lots games everything", desc: "1,500+ free browser games" },
+		{ name: "CrazyGames", url: "https://www.crazygames.com/", cat: "Portal", tags: "portal lots games everything", desc: "4,500+ free games" },
+		{ name: "Cool Math Games", url: "https://www.coolmathgames.com/", cat: "Portal", tags: "portal puzzle classic school math", desc: "Puzzles, classics & more" },
+		{ name: "Hooda Math", url: "https://www.hoodamath.com/", cat: "Portal", tags: "portal math logic school", desc: "1,000+ math & logic games" },
+		{ name: "Armor Games", url: "https://armorgames.com/", cat: "Portal", tags: "portal strategy rpg tower defense", desc: "Strategy, RPG & tower defense" },
+		{ name: "Classroom 6x", url: "https://sites.google.com/view/classroom6x", cat: "Portal", tags: "portal school hub", desc: "School-friendly game hub" },
+		{ name: "Scratch", url: "https://scratch.mit.edu/", cat: "Create", tags: "create make coding build own game", desc: "Play & make games (MIT)" },
+		{ name: "Google Doodles", url: "https://www.google.com/doodles", cat: "Classic", tags: "classic doodle mini", desc: "Playable Google Doodles" },
+		{ name: "Repuls", url: "https://repuls.io/", cat: "Multiplayer", tags: "fps shooter sci-fi battle multiplayer gun", desc: "Sci-fi FPS battlefield" },
+		{ name: "Shell Shockers", url: "https://shellshock.io/", cat: "Multiplayer", tags: "fps shooter egg battle multiplayer gun", desc: "Egg FPS battles" },
+		{ name: "Krunker", url: "https://krunker.io/", cat: "Multiplayer", tags: "fps shooter fast multiplayer gun", desc: "Fast multiplayer FPS" },
+		{ name: "Smash Karts", url: "https://smashkarts.io/", cat: "Multiplayer", tags: "kart racing car battle multiplayer drive", desc: "Kart racing + battles" },
+		{ name: "1v1.LOL", url: "https://1v1lol.org/", cat: "Multiplayer", tags: "build battle shooter 1v1 fortnite multiplayer", desc: "Build & battle 1v1" },
+		{ name: "Paper.io 2", url: "https://paper-io.com/", cat: "Multiplayer", tags: "territory conquer io multiplayer chill", desc: "Conquer territory" },
+		{ name: "Slither.io", url: "https://slither.io/", cat: "Multiplayer", tags: "snake io grow multiplayer chill", desc: "Grow the longest snake" },
+		{ name: "Geometry Dash", url: "https://geometrydash.gg/", cat: "Action", tags: "rhythm jump cube hard level music", desc: "Lite in your browser — 15 levels" },
+		{ name: "Run 3", url: "https://www.coolmathgames.com/0-run-3", cat: "Action", tags: "runner space tunnel jump", desc: "Space tunnel runner" },
+		{ name: "Basket Random", url: "https://basketrandom.com/", cat: "Action", tags: "basketball sports wobbly 2 player funny", desc: "Wobbly 2-player basketball" },
+		{ name: "Minecraft Classic", url: "https://classic.minecraft.net/", cat: "Action", tags: "minecraft build blocks sandbox creative", desc: "Free old-school Minecraft" },
+		{ name: "2048", url: "https://2048game.com/", cat: "Puzzle", tags: "puzzle numbers merge slide chill brain", desc: "Slide & merge number tiles" },
+		{ name: "Chess.com", url: "https://www.chess.com/", cat: "Puzzle", tags: "chess strategy board brain", desc: "Play chess vs bots or friends" },
+		{ name: "Infinite Craft", url: "https://neal.fun/infinite-craft/", cat: "Puzzle", tags: "craft combine everything discovery chill", desc: "Combine everything" },
+		{ name: "Math Playground", url: "https://www.mathplayground.com/", cat: "Puzzle", tags: "math puzzle logic school brain", desc: "Math puzzles & logic" },
+	];
+
+	const JOKES = [
+		"Why did the computer go to the doctor? It had a virus.",
+		"What do you call a fish without eyes? A fsh.",
+		"Why don't scientists trust atoms? Because they make up everything.",
+		"What did the zero say to the eight? Nice belt!",
+		"Why did the math book look sad? It had too many problems.",
+		"How does a penguin build its house? Igloos it together.",
+		"What do you call cheese that isn't yours? Nacho cheese.",
+		"Why did the scarecrow win an award? He was outstanding in his field.",
+		"What did one wall say to the other? I'll meet you at the corner.",
+		"Why do bees have sticky hair? Because they use honeycombs.",
+	];
+
+	const FACTS = [
+		"Octopuses have three hearts, and their blood is blue.",
+		"Honey never spoils — archaeologists found 3,000-year-old honey in Egyptian tombs and it was still edible.",
+		"Bananas are berries, but strawberries aren't (botanically speaking).",
+		"The first computer bug was a real moth, found in a Harvard computer in 1947.",
+		"Sea otters hold hands while they sleep so they don't drift apart.",
+		"There are more possible chess games than atoms in the observable universe.",
+		"Wombat poop is cube-shaped.",
+		"The unicorn is the national animal of Scotland.",
+		"Hot water can freeze faster than cold water — it's called the Mpemba effect.",
+		"A day on Venus is longer than a year on Venus.",
+	];
+
+	const HELP = [
+		{ keys: ["proxy mode", "embed mode", "difference", "which mode"],
+		  text: "**Proxy mode** loads pages through a relay, so sites that refuse embedding still work — use it for most things, especially games and YouTube.\n**Embed mode** loads the site directly in a frame: faster, but some sites show blank because they refuse framing. If a page is blank in Embed mode, switch to Proxy mode." },
+		{ keys: ["not loading", "won't load", "wont load", "blank", "error", "broken", "ssl", "stuck"],
+		  text: "Page not loading? Try these in order:\n- Tap **⇄ Switch relay** in the toolbar — relays go down sometimes, the next one usually works.\n- Make sure you're in **Proxy mode** (Embed mode shows blank on sites that refuse framing).\n- Reload the page once — the first load through a relay takes a few seconds.\n- In Settings, **Test all relays** shows which relays are answering." },
+		{ keys: ["relay"],
+		  text: "A **relay** is the middleman server your Proxy-mode traffic passes through. The Banner keeps a list of public relays and Auto mode picks the fastest one that answers. If pages stop loading, **⇄ Switch relay** (toolbar) or Settings → **Test all relays** will sort it out. Remember: relay traffic isn't private, so don't sign in to important accounts through Proxy mode." },
+		{ keys: ["cloak", "disguise", "tab"],
+		  text: "**Tab cloak** (Settings) disguises this tab as Google Classroom, Canvas, IXL, Khan Academy and more — title and icon both change. It only changes how the tab looks, not the address bar or what the network sees." },
+		{ keys: ["panic"],
+		  text: "**Panic:** press the backtick key (`) or the **Classroom** button to jump straight to the real site. Press your browser's Back button to return — your session is saved, so a Resume card offers your page back. If you're inside a game, the key goes to the game, so use the toolbar button." },
+		{ keys: ["youtube", "video"],
+		  text: "For YouTube, use **Proxy mode** and tap the YouTube tile (or type youtube.com). Videos stream through the relay — if one buffers a lot, Switch relay and try again. In Embed mode, pasting a YouTube watch link auto-converts it to an embed player." },
+		{ keys: ["safe", "private", "privacy", "sign in", "login", "password"],
+		  text: "Honest answer: Proxy mode traffic passes through a public relay run by a stranger, so it is **not private**. Don't sign in to email, banking, or school accounts through it. Embed mode loads sites directly (no relay). And never type a password into a page you reached through a proxy." },
+		{ keys: ["games page", "all games", "more games"],
+		  text: "The **games page** has 25 verified games with Works/Blocked buttons you can mark for your network, plus filters. Tap \"Browse all games\" on the home page — or ask me for a recommendation and I'll pick one." },
+		{ keys: ["resume"],
+		  text: "The Banner saves where you left off. If you panic-jump away or close the tab, a **Resume** card on the home page offers your page back. Dismiss clears it." },
+	];
+
+	const STOPWORDS = new Set(("the a an and or but if then else of at by for with about into through after over " +
+		"between out against during without before under around among is are was were be been being have has had " +
+		"do does did will would shall should can could may might must i you he she it we they this that these those " +
+		"am an as to in on from not no yes so too very just also than then there here what when where who whom how " +
+		"all any both each few more most other some such only own same s t don now").split(" "));
+
+	/* ---------------- storage ---------------- */
+	function storeGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
 	function storeSet(key, value) {
 		try {
 			if (value === null) localStorage.removeItem(key);
 			else localStorage.setItem(key, value);
-		} catch {
-			/* storage unavailable — key/history just won't persist */
-		}
+		} catch { /* storage unavailable */ }
 	}
 
 	/* ---------------- state ---------------- */
-	let apiKey = storeGet(KEY_STORE) || "";
-	let model = storeGet(MODEL_STORE) || "";
-	let history = []; // [{role:"user"|"model", text}]
+	let history = [];
 	try {
 		const saved = JSON.parse(storeGet(HISTORY_STORE) || "[]");
 		if (Array.isArray(saved)) {
-			history = saved.filter(
-				(t) => t && (t.role === "user" || t.role === "model") && typeof t.text === "string",
-			);
+			history = saved.filter((t) => t && (t.role === "user" || t.role === "model") && typeof t.text === "string");
 		}
-	} catch {
-		history = [];
-	}
-	let pageContext = null; // {url, title, text|null} attached for this session
-	let busy = false;
+	} catch { history = []; }
+	let userName = storeGet(NAME_STORE) || "";
+	let pageContext = null;
+	let lastGame = null;
+	let jokeIdx = Math.floor(Math.random() * JOKES.length);
+	let factIdx = Math.floor(Math.random() * FACTS.length);
 
 	/* ---------------- DOM ---------------- */
 	const sparkleSvg =
@@ -78,14 +140,14 @@
 	fab.type = "button";
 	fab.id = "aiFab";
 	fab.className = "ai-fab";
-	fab.title = "Ask the AI";
-	fab.setAttribute("aria-label", "Open the AI assistant");
+	fab.title = "Ask Banner AI";
+	fab.setAttribute("aria-label", "Open Banner AI");
 	fab.innerHTML = sparkleSvg + "<span>AI</span>";
 
 	const panel = document.createElement("section");
 	panel.id = "aiPanel";
 	panel.className = "ai-panel hidden";
-	panel.setAttribute("aria-label", "AI assistant");
+	panel.setAttribute("aria-label", "Banner AI assistant");
 	panel.innerHTML =
 		'<div class="ai-head">' +
 		'<div class="ai-title">' + sparkleSvg + "<strong>Banner AI</strong></div>" +
@@ -93,44 +155,28 @@
 		'<button type="button" id="aiClearBtn" class="ai-icon-btn" title="Clear chat">Clear</button>' +
 		'<button type="button" id="aiCloseBtn" class="ai-icon-btn" title="Close">✕</button>' +
 		"</div></div>" +
-		'<div id="aiSetup" class="ai-setup hidden">' +
-		"<p><strong>One-time setup.</strong> The AI runs on your own free Google Gemini key. " +
-		"Get one at <a href=\"https://aistudio.google.com/apikey\" target=\"_blank\" rel=\"noopener\">aistudio.google.com/apikey</a>, " +
-		"then paste it here.</p>" +
-		"<p class=\"ai-note\">Your key is saved only in this browser on this device and sent only to Google. " +
-		"It is never in the site's code. Don't paste anyone else's key, and don't share yours.</p>" +
-		'<div class="ai-key-row">' +
-		'<input id="aiKeyInput" type="password" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false">' +
-		'<button type="button" id="aiKeySaveBtn" class="go-btn">Save</button>' +
-		"</div>" +
-		'<p id="aiSetupMsg" class="ai-note"></p>' +
-		"</div>" +
-		'<div id="aiChat" class="ai-chat hidden">' +
+		'<div class="ai-chat">' +
 		'<div id="aiMessages" class="ai-messages"></div>' +
 		'<div id="aiPageChip" class="ai-page-chip hidden"></div>' +
 		'<div class="ai-quick">' +
 		'<button type="button" class="ai-chip" data-ai-quick="page-summary">📄 Summarize this page</button>' +
 		'<button type="button" class="ai-chip" data-ai-quick="page-explain">💡 Explain this page simply</button>' +
 		'<button type="button" class="ai-chip" data-ai-quick="games">🎮 What should I play?</button>' +
+		'<button type="button" class="ai-chip" data-ai-quick="help">❓ What can you do?</button>' +
 		"</div>" +
 		'<div class="ai-input-row">' +
 		'<button type="button" id="aiAttachBtn" class="ai-attach-btn" title="Attach the page you are viewing">📄</button>' +
 		'<textarea id="aiInput" rows="1" placeholder="Ask anything…"></textarea>' +
 		'<button type="button" id="aiSendBtn" class="go-btn">Send</button>' +
 		"</div>" +
-		'<p class="ai-note ai-keyline"><span id="aiKeyState"></span> ' +
-		'<button type="button" id="aiKeyRemoveBtn" class="ai-link-btn">Remove key</button></p>' +
+		'<p class="ai-note ai-keyline">Homemade AI — built into the Banner, runs on your device. No key, no outside service.</p>' +
 		"</div>";
 
 	document.body.appendChild(fab);
 	document.body.appendChild(panel);
 
 	const els = {};
-	for (const id of [
-		"aiSetup", "aiChat", "aiMessages", "aiPageChip", "aiInput", "aiSendBtn",
-		"aiAttachBtn", "aiKeyInput", "aiKeySaveBtn", "aiSetupMsg", "aiKeyState",
-		"aiKeyRemoveBtn", "aiClearBtn", "aiCloseBtn",
-	]) {
+	for (const id of ["aiMessages", "aiPageChip", "aiInput", "aiSendBtn", "aiAttachBtn", "aiClearBtn", "aiCloseBtn"]) {
 		els[id] = panel.querySelector("#" + id);
 	}
 
@@ -140,14 +186,13 @@
 			"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 		}[c]));
 	}
-	// Tiny safe markdown: bold, inline code, bullets, line breaks.
 	function renderText(s) {
 		const lines = escapeHtml(s).split("\n");
 		let html = "";
 		let inList = false;
 		for (const line of lines) {
 			const bullet = line.match(/^\s*[-*]\s+(.*)$/);
-			let text = (bullet ? bullet[1] : line)
+			const text = (bullet ? bullet[1] : line)
 				.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
 				.replace(/`([^`]+)`/g, "<code>$1</code>");
 			if (bullet) {
@@ -162,9 +207,14 @@
 		return html || "<p></p>";
 	}
 
+	function goTo(url) {
+		// Same deep-link the games page uses; respects the saved mode.
+		location.href = "index.html?go=" + encodeURIComponent(url);
+	}
+
 	function addMessage(role, text, opts) {
 		const div = document.createElement("div");
-		div.className = "ai-msg ai-msg-" + role + (opts && opts.error ? " ai-msg-error" : "");
+		div.className = "ai-msg ai-msg-" + role;
 		if (opts && opts.pageChip) {
 			const chip = document.createElement("div");
 			chip.className = "ai-msg-chip";
@@ -174,36 +224,44 @@
 		const body = document.createElement("div");
 		body.innerHTML = renderText(text);
 		div.appendChild(body);
+		if (opts && opts.actions && opts.actions.length) {
+			const row = document.createElement("div");
+			row.className = "ai-actions";
+			for (const action of opts.actions) {
+				const btn = document.createElement("button");
+				btn.type = "button";
+				btn.className = "ai-chip";
+				btn.textContent = action.label;
+				btn.addEventListener("click", () => {
+					if (action.go) goTo(action.go);
+					else if (action.href) location.href = action.href;
+					else if (action.ask) send(action.ask);
+				});
+				row.appendChild(btn);
+			}
+			div.appendChild(row);
+		}
 		els.aiMessages.appendChild(div);
 		els.aiMessages.scrollTop = els.aiMessages.scrollHeight;
 		return div;
 	}
 
+	function greeting() {
+		return "Hi" + (userName ? " " + userName : "") + "! I'm Banner AI — homemade, " +
+			"built right into this page. I can chat, pick games, do math, help with " +
+			"the Banner, and summarize or explain the page you're viewing (tap 📄). " +
+			"Ask \"what can you do?\" for the full list.";
+	}
+
 	function renderHistory() {
 		els.aiMessages.innerHTML = "";
-		if (!history.length) {
-			addMessage("model",
-				"Hi! Ask me anything, or open a page and tap 📄 (or a quick button below) " +
-				"and I'll help with the page you're viewing.");
-		}
+		if (!history.length) addMessage("model", greeting());
 		for (const turn of history) addMessage(turn.role, turn.text);
 	}
 
 	function saveHistory() {
 		if (history.length > HISTORY_CAP) history = history.slice(-HISTORY_CAP);
 		storeSet(HISTORY_STORE, JSON.stringify(history));
-	}
-
-	function syncPanel() {
-		const hasKey = !!apiKey;
-		els.aiSetup.classList.toggle("hidden", hasKey);
-		els.aiChat.classList.toggle("hidden", !hasKey);
-		if (hasKey) {
-			els.aiKeyState.textContent = "Key saved on this device" +
-				(model ? " · " + model.replace(/^models\//, "") : "") + ".";
-			renderHistory();
-			syncPageChip();
-		}
 	}
 
 	function syncPageChip() {
@@ -226,35 +284,35 @@
 		els.aiPageChip.appendChild(detach);
 	}
 
-	/* ---------------- page context ---------------- */
+	/* ---------------- page reading & analysis ---------------- */
 	function currentPage() {
 		const browserView = document.getElementById("browserView");
 		const embedView = document.getElementById("embedView");
 		if (browserView && !browserView.classList.contains("hidden")) {
 			const url = (document.getElementById("addressBar") || {}).value || "";
-			let title = "";
-			let text = null;
+			let title = "", text = null, headings = [], links = [];
 			try {
 				const doc = document.getElementById("proxyFrame").contentDocument;
 				if (doc) {
 					title = doc.title || "";
 					const raw = (doc.body && doc.body.innerText) || "";
 					text = raw.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-					if (text.length > PAGE_TEXT_CAP) {
-						text = text.slice(0, PAGE_TEXT_CAP) + "\n…[page text truncated]";
-					}
+					if (text.length > PAGE_TEXT_CAP) text = text.slice(0, PAGE_TEXT_CAP);
 					if (!text) text = null;
+					headings = [...doc.querySelectorAll("h1, h2, h3")]
+						.map((h) => h.textContent.trim()).filter(Boolean).slice(0, 12);
+					links = [...doc.querySelectorAll("a[href]")]
+						.map((a) => ({ text: a.textContent.trim().slice(0, 60), href: a.href }))
+						.filter((l) => l.text && /^https?:/.test(l.href)).slice(0, 15);
 				}
-			} catch {
-				text = null; // frame not readable right now
-			}
-			return url ? { url, title, text } : null;
+			} catch { text = null; }
+			return url ? { url, title, text, headings, links } : null;
 		}
 		if (embedView && !embedView.classList.contains("hidden")) {
 			const url = (document.getElementById("embedUrlBar") || {}).value || "";
-			return url ? { url, title: "", text: null } : null;
+			return url ? { url, title: "", text: null, headings: [], links: [] } : null;
 		}
-		return null; // home view — no page open
+		return null;
 	}
 
 	function attachPage() {
@@ -262,7 +320,7 @@
 		if (!page) {
 			addMessage("model",
 				"You're on the Banner home page, so there's no page to attach. " +
-				"Open a site or game first, then tap 📄.", { error: false });
+				"Open a site or game first, then tap 📄.");
 			return false;
 		}
 		pageContext = page;
@@ -270,164 +328,383 @@
 		return true;
 	}
 
-	/* ---------------- Gemini API ---------------- */
-	async function apiFetch(path, options) {
-		const res = await fetch(API_BASE + path, {
-			...options,
-			headers: {
-				"Content-Type": "application/json",
-				"x-goog-api-key": apiKey,
-				...((options && options.headers) || {}),
-			},
+	function sentencesOf(text) {
+		return text.replace(/\s+/g, " ")
+			.split(/(?<=[.!?])\s+(?=[A-Z0-9"“])/)
+			.map((s) => s.trim())
+			.filter((s) => s.length >= 30 && s.length <= 400);
+	}
+
+	function summarize(page, count) {
+		const sentences = sentencesOf(page.text || "");
+		if (sentences.length < 2) return null;
+		const freq = {};
+		for (const w of page.text.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []) {
+			if (!STOPWORDS.has(w)) freq[w] = (freq[w] || 0) + 1;
+		}
+		const scored = sentences.map((s, i) => {
+			const words = s.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || [];
+			let score = 0;
+			for (const w of words) if (!STOPWORDS.has(w)) score += freq[w] || 0;
+			score = words.length ? score / Math.sqrt(words.length) : 0;
+			if (i < 3) score *= 1.4; // openings usually state the topic
+			return { s, i, score };
 		});
-		let data = null;
-		try { data = await res.json(); } catch { /* non-JSON error body */ }
-		if (!res.ok) {
-			const msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
-			const err = new Error(msg);
-			err.status = res.status;
-			throw err;
-		}
-		return data;
+		return scored.sort((a, b) => b.score - a.score).slice(0, count)
+			.sort((a, b) => a.i - b.i).map((x) => x.s);
 	}
 
-	async function discoverModel() {
-		const data = await apiFetch("/models?pageSize=100", { method: "GET" });
-		const models = (data && data.models) || [];
-		const usable = models.filter((m) =>
-			Array.isArray(m.supportedGenerationMethods) &&
-			m.supportedGenerationMethods.includes("generateContent") &&
-			!/embedding|aqa|imagen|veo|tts|image/i.test(m.name || ""));
-		const flash = usable.filter((m) => /flash/i.test(m.name || ""));
-		const pick = (flash[0] || usable[0] || {}).name || "";
-		if (!pick) throw new Error("No chat model available for this key.");
-		model = pick.replace(/^models\//, "");
-		storeSet(MODEL_STORE, model);
-		return model;
+	function topKeywords(page, count) {
+		const freq = {};
+		for (const w of (page.text || "").toLowerCase().match(/[a-z][a-z'-]{3,}/g) || []) {
+			if (!STOPWORDS.has(w)) freq[w] = (freq[w] || 0) + 1;
+		}
+		return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, count).map(([w]) => w);
 	}
 
-	async function ensureModel() {
-		if (model) return model;
-		try {
-			return await discoverModel();
-		} catch (err) {
-			if (err.status === 400 || err.status === 401 || err.status === 403) throw err;
-			model = FALLBACK_MODELS[0];
-			return model;
+	function pageAnswer(kind, page) {
+		const name = page.title || page.url;
+		if (!page.text) {
+			return { text: "I can see you're on **" + name + "** (" + page.url + "), but I can't read " +
+				"the page text in Embed mode. Switch to Proxy mode and ask again — then I can " +
+				"summarize and explain it properly." };
 		}
+		const words = page.text.split(/\s+/).filter(Boolean).length;
+		if (kind === "summary") {
+			const top = summarize(page, 4);
+			if (!top) return { text: "**" + name + "** doesn't have much readable text to summarize (" + words + " words)." };
+			return { text: "**Summary of " + name + "**\n" + top.map((s) => "- " + s).join("\n") +
+				"\n\nThat's the gist of " + words.toLocaleString() + " words. Ask me to explain it simply, " +
+				"list its headings, or find a word on the page." };
+		}
+		if (kind === "explain") {
+			const top = summarize(page, 3) || [];
+			const keys = topKeywords(page, 6);
+			const hard = [...new Set((page.text.match(/\b[A-Za-z]{11,}\b/g) || [])
+				.map((w) => w.toLowerCase()))].slice(0, 6);
+			let text = "**" + name + ", simply:**\n" + top.map((s) => "- " + s).join("\n");
+			if (keys.length) text += "\n\nMain topics: " + keys.join(", ") + ".";
+			if (hard.length) text += "\nLong words to watch: " + hard.join(", ") + ".";
+			text += "\n\nWant the full summary instead? Just ask.";
+			return { text };
+		}
+		if (kind === "headings") {
+			if (!page.headings.length) return { text: "No headings found on **" + name + "**." };
+			return { text: "**Headings on " + name + "**\n" + page.headings.map((h) => "- " + h).join("\n") };
+		}
+		if (kind === "links") {
+			if (!page.links.length) return { text: "No readable links found on **" + name + "**." };
+			return {
+				text: "**Links on " + name + "** (first " + page.links.length + ")\n" +
+					page.links.map((l) => "- " + l.text).join("\n"),
+				actions: page.links.slice(0, 4).map((l) => ({ label: "Open: " + l.text.slice(0, 28), go: l.href })),
+			};
+		}
+		if (kind === "reading") {
+			const mins = Math.max(1, Math.round(words / 200));
+			return { text: "**" + name + "** is about " + words.toLocaleString() +
+				" words — roughly a " + mins + "-minute read." };
+		}
+		return null;
 	}
 
-	function buildContents(question) {
-		const contents = [];
-		if (pageContext) {
-			let ctx = "Here is the web page I am currently viewing.\nAddress: " + pageContext.url;
-			if (pageContext.title) ctx += "\nTitle: " + pageContext.title;
-			ctx += pageContext.text
-				? "\n\nPage text:\n\"\"\"\n" + pageContext.text + "\n\"\"\""
-				: "\n\n(The page text could not be read, so only the address is available.)";
-			contents.push({ role: "user", parts: [{ text: ctx }] });
-			contents.push({ role: "model", parts: [{ text: "Got it — I can see that page. What would you like to know?" }] });
-		}
-		for (const turn of history) {
-			contents.push({ role: turn.role, parts: [{ text: turn.text }] });
-		}
-		contents.push({ role: "user", parts: [{ text: question }] });
-		return contents;
-	}
-
-	async function askGemini(question) {
-		const name = await ensureModel();
-		try {
-			return await generate(name, question);
-		} catch (err) {
-			// Cached model may have been retired — rediscover once and retry.
-			if (err.status === 404) {
-				model = "";
-				storeSet(MODEL_STORE, null);
-				const fresh = await discoverModel();
-				return generate(fresh, question);
+	/* ---------------- math ---------------- */
+	function evalMath(expr) {
+		// Recursive-descent parser: + - * / % ^, parentheses, sqrt(), pi, e.
+		const s = expr.replace(/,/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+		let pos = 0;
+		function peek() { while (s[pos] === " ") pos++; return s[pos]; }
+		function parseExpr() {
+			let v = parseTerm();
+			while (peek() === "+" || peek() === "-") {
+				const op = s[pos++];
+				const r = parseTerm();
+				v = op === "+" ? v + r : v - r;
 			}
-			throw err;
+			return v;
 		}
+		function parseTerm() {
+			let v = parseFactor();
+			while (peek() === "*" || peek() === "/" || peek() === "%") {
+				const op = s[pos++];
+				const r = parseFactor();
+				v = op === "*" ? v * r : op === "/" ? v / r : v % r;
+			}
+			return v;
+		}
+		function parseFactor() {
+			let v = parseAtom();
+			if (peek() === "^") { pos++; v = Math.pow(v, parseFactor()); }
+			return v;
+		}
+		function parseAtom() {
+			const c = peek();
+			if (c === "-") { pos++; return -parseAtom(); }
+			if (c === "+") { pos++; return parseAtom(); }
+			if (c === "(") {
+				pos++;
+				const v = parseExpr();
+				if (peek() !== ")") throw new Error("missing )");
+				pos++;
+				return v;
+			}
+			if (s.startsWith("sqrt", pos)) {
+				pos += 4;
+				if (peek() !== "(") throw new Error("sqrt needs ( )");
+				pos++;
+				const v = parseExpr();
+				if (peek() !== ")") throw new Error("missing )");
+				pos++;
+				return Math.sqrt(v);
+			}
+			if (s.startsWith("pi", pos)) { pos += 2; return Math.PI; }
+			const m = s.slice(pos).match(/^\d*\.?\d+/);
+			if (!m) throw new Error("not a number");
+			pos += m[0].length;
+			return parseFloat(m[0]);
+		}
+		const value = parseExpr();
+		if (s.slice(pos).trim()) throw new Error("trailing characters");
+		if (!isFinite(value)) throw new Error("not finite");
+		return value;
 	}
 
-	async function generate(name, question) {
-		const data = await apiFetch("/models/" + encodeURIComponent(name) + ":generateContent", {
-			method: "POST",
-			body: JSON.stringify({
-				systemInstruction: { parts: [{ text: SYSTEM }] },
-				contents: buildContents(question),
-				generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
-			}),
-		});
-		const cand = data && data.candidates && data.candidates[0];
-		const parts = (cand && cand.content && cand.content.parts) || [];
-		const text = parts.map((p) => p.text || "").join("").trim();
-		if (!text) {
-			const reason = (cand && cand.finishReason) || (data && data.promptFeedback && data.promptFeedback.blockReason) || "";
-			throw new Error(reason === "SAFETY"
-				? "The AI blocked that answer for safety. Try rephrasing."
-				: "The AI returned an empty answer. Try again.");
-		}
-		return text;
+	function fmtNum(v) {
+		if (Number.isInteger(v)) return v.toLocaleString();
+		return String(Math.round(v * 1e10) / 1e10);
 	}
 
-	function friendlyError(err) {
-		if (err.status === 400 && /api key/i.test(err.message)) {
-			return "That API key doesn't look valid. Check it in Settings (Remove key, then paste it again).";
+	function mathAnswer(q) {
+		let m = q.match(/([\d.]+)\s*%\s*of\s*([\d,.]+)/);
+		if (m) {
+			const v = parseFloat(m[1]) / 100 * parseFloat(m[2].replace(/,/g, ""));
+			return { text: m[1] + "% of " + m[2] + " = **" + fmtNum(v) + "**" };
 		}
-		if (err.status === 401 || err.status === 403) {
-			return "Google rejected the key (" + err.message + "). It may be wrong, restricted, or out of quota.";
+		m = q.match(/(half|double|triple|square root) of ([\d,.]+)/);
+		if (m) {
+			const n = parseFloat(m[2].replace(/,/g, ""));
+			const v = m[1] === "half" ? n / 2 : m[1] === "double" ? n * 2
+				: m[1] === "triple" ? n * 3 : Math.sqrt(n);
+			return { text: "The " + m[1] + " of " + m[2] + " is **" + fmtNum(v) + "**" };
 		}
-		if (err.status === 429) {
-			return "Rate limit hit — the free tier only allows so many questions per minute/day. Wait a bit and try again.";
+		const stripped = q.replace(/^(what(?:'s| is)|calculate|compute|solve|how much is)\s*/i, "")
+			.replace(/\?+$/, "").trim();
+		const exprMatch = stripped.match(/(?:sqrt\s*\([^)]*\)|\(?[\d][\d\s+\-*/%^().×÷]*[\d)]|pi)(?:\s*[+\-*/%^×÷]\s*(?:sqrt\s*\([^)]*\)|\(?[\d][\d\s+\-*/%^().×÷]*[\d)]|pi))*/);
+		if (exprMatch && /[+\-*/%^×÷]/.test(exprMatch[0])) {
+			try {
+				const expr = exprMatch[0].trim();
+				return { text: expr + " = **" + fmtNum(evalMath(expr)) + "**" };
+			} catch { /* not math after all */ }
 		}
-		if (err instanceof TypeError) {
-			return "Couldn't reach Google's AI. Your network may block it (school filters sometimes do) — try again at home.";
+		return null;
+	}
+
+	/* ---------------- games ---------------- */
+	function findGame(q) {
+		const norm = q.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
+		let best = null, bestScore = 0;
+		for (const g of GAMES) {
+			const name = g.name.toLowerCase().replace(/[^a-z0-9 ]/g, " ").trim();
+			let score = 0;
+			if (norm.includes(name)) score += 10;
+			for (const word of name.split(" ")) {
+				if (word.length > 2 && norm.includes(word)) score += 2;
+			}
+			if (score > bestScore) { bestScore = score; best = g; }
 		}
-		return "AI error: " + err.message;
+		return bestScore >= 4 ? best : null;
+	}
+
+	function recommendGames(q) {
+		const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+		const scored = GAMES.map((g) => {
+			let score = Math.random() * 0.5; // shuffle ties
+			for (const w of words) {
+				if (g.tags.split(" ").includes(w)) score += 3;
+				if (g.cat.toLowerCase() === w) score += 3;
+				if (g.desc.toLowerCase().includes(w)) score += 1;
+			}
+			return { g, score };
+		}).sort((a, b) => b.score - a.score);
+		const picks = scored.slice(0, 3).map((x) => x.g);
+		lastGame = picks[0];
+		return {
+			text: "Try these:\n" + picks.map((g) =>
+				"- **" + g.name + "** — " + g.desc + " (" + g.cat + ")").join("\n") +
+				"\n\nWant a different vibe? Tell me a genre — FPS, puzzle, racing, chill, multiplayer…",
+			actions: picks.map((g) => ({ label: "▶ " + g.name, go: g.url }))
+				.concat([{ label: "All 25 games", href: "games.html" }]),
+		};
+	}
+
+	/* ---------------- the brain ---------------- */
+	function capabilities() {
+		return "Here's what I can do — all homemade, all on your device:\n" +
+			"- **Chat** — say hi, tell me your name, ask for a joke or a fun fact\n" +
+			"- **Games** — \"what should I play?\", \"recommend an FPS\", \"open Krunker\"\n" +
+			"- **This page** — open a site, tap 📄, then \"summarize\", \"explain simply\", " +
+			"\"list headings\", \"find <word>\", \"how long to read?\"\n" +
+			"- **Math** — \"what's 15% of 80\", \"sqrt(144) + 3^2\", \"half of 46\"\n" +
+			"- **Banner help** — proxy vs embed, relays, cloak, panic key, page not loading\n" +
+			"- **Time & date** — just ask\n\n" +
+			"I'm a rule-based brain built into the Banner, not a giant cloud AI — " +
+			"so random trivia is hit-or-miss, but the stuff above I'm good at.";
+	}
+
+	function think(raw) {
+		const q = " " + raw.toLowerCase().trim().replace(/\s+/g, " ") + " ";
+		const has = (...phrases) => phrases.some((p) => q.includes(p));
+
+		// Name memory
+		let m = raw.match(/my name is ([A-Za-z][A-Za-z'-]{0,24})/i);
+		if (m) {
+			userName = m[1];
+			storeSet(NAME_STORE, userName);
+			return { text: "Nice to meet you, " + userName + "! I'll remember that on this device. What shall we do — a game, or help with a page?" };
+		}
+		if (has("what's my name", "whats my name", "what is my name")) {
+			return { text: userName ? "You're " + userName + "!" : "You haven't told me yet — say \"my name is …\" and I'll remember." };
+		}
+
+		// Page questions (attach automatically if a page is open)
+		const pageKind =
+			has("summarize", "summarise", "summary", "tldr", "tl;dr", "main points", "what is this page about", "what's this page about") ? "summary" :
+			has("explain this page", "explain simply", "explain it simply", "eli5") ? "explain" :
+			has("headings", "sections on") ? "headings" :
+			has("links on", "list links", "show links") ? "links" :
+			has("how long to read", "reading time", "how many words") ? "reading" : null;
+		const findMatch = raw.match(/find\s+["“]?([^"”]+?)["”]?\s*(?:on (?:this|the) page)?\s*$/i);
+		if (pageKind || (findMatch && has("find")) || has("this page")) {
+			if (!pageContext && !attachPageSilent()) {
+				return { text: "Open a site or game first (Proxy mode works best), then ask me about the page — or tap 📄 to attach it." };
+			}
+			if (findMatch && has("find") && !pageKind) {
+				const term = findMatch[1].trim();
+				if (!pageContext.text) {
+					return { text: "I can't search the page text in Embed mode. Switch to Proxy mode and ask again." };
+				}
+				const idx = pageContext.text.toLowerCase().indexOf(term.toLowerCase());
+				if (idx < 0) return { text: "\"" + term + "\" doesn't appear on **" + (pageContext.title || pageContext.url) + "**." };
+				const count = pageContext.text.toLowerCase().split(term.toLowerCase()).length - 1;
+				const snippet = pageContext.text.slice(Math.max(0, idx - 80), idx + term.length + 80).replace(/\s+/g, " ");
+				return { text: "\"" + term + "\" appears " + count + (count === 1 ? " time" : " times") +
+					" on this page. First spot: \"…" + snippet + "…\"" };
+			}
+			const ans = pageAnswer(pageKind || "summary", pageContext);
+			if (ans) return ans;
+		}
+
+		// Open a named game / "open it"
+		if (has("open it", "play it", "launch it", "open that") && lastGame) {
+			return { text: "Opening **" + lastGame.name + "**…", actions: [{ label: "▶ " + lastGame.name, go: lastGame.url }] };
+		}
+		if (has("open ", "play ", "launch ", "go to ")) {
+			const g = findGame(raw);
+			if (g) {
+				lastGame = g;
+				return { text: "**" + g.name + "** — " + g.desc + ". Tap to open it in your current mode:",
+					actions: [{ label: "▶ Open " + g.name, go: g.url }] };
+			}
+		}
+
+		// Game recommendations
+		if (has("what should i play", "recommend", "game", "play something", "bored", "fun")) {
+			if (has("another", "different", "more")) return recommendGames("game");
+			return recommendGames(raw);
+		}
+
+		// Banner help
+		for (const topic of HELP) {
+			if (topic.keys.some((k) => q.includes(k))) return { text: topic.text };
+		}
+		if (has("what can you do", "help", "abilities", "features")) return { text: capabilities() };
+
+		// Math
+		const math = mathAnswer(raw.toLowerCase());
+		if (math) return math;
+
+		// Time & date
+		if (has("what time", "time is it", "current time")) {
+			return { text: "It's " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "." };
+		}
+		if (has("what day", "what date", "today's date", "todays date")) {
+			return { text: "Today is " + new Date().toLocaleDateString([], {
+				weekday: "long", year: "numeric", month: "long", day: "numeric" }) + "." };
+		}
+
+		// Small talk
+		if (/^\s*(hi|hello|hey|yo|hiya|howdy)\b/.test(q)) {
+			return { text: "Hey" + (userName ? " " + userName : "") + "! " +
+				"Want a game pick, help with the page you're on, or just to chat?" };
+		}
+		if (has("how are you")) return { text: "Running at full speed on your device — no servers, no waiting. How about you?" };
+		if (has("who are you", "your name", "are you ai", "are you an ai", "real ai")) {
+			return { text: "I'm **Banner AI** — a homemade assistant built into The Banner of Students. " +
+				"My whole brain is code in this site (no outside AI service, no key). " +
+				"That makes me fast and private, and great at games, math, Banner help and page summaries." };
+		}
+		if (has("thank")) return { text: "Anytime! " + (userName ? userName + ", " : "") + "anything else — a game, a page summary, some math?" };
+		if (has("bye", "goodbye", "see you")) return { text: "See you! I'll be here in the corner whenever you need me. 👋" };
+		if (has("joke")) return { text: JOKES[jokeIdx++ % JOKES.length] };
+		if (has("fun fact", "fact")) return { text: FACTS[factIdx++ % FACTS.length] };
+		if (has("coin flip", "flip a coin", "heads or tails")) {
+			return { text: "🪙 " + (Math.random() < 0.5 ? "Heads!" : "Tails!") };
+		}
+		m = q.match(/roll (?:a )?(?:d|die|dice)\s*(\d+)?/);
+		if (m || has("roll a die", "roll dice")) {
+			const sides = m && m[1] ? parseInt(m[1], 10) : 6;
+			return { text: "🎲 You rolled a " + (1 + Math.floor(Math.random() * sides)) + " (d" + sides + ")." };
+		}
+		m = q.match(/random number(?: between)? (\d+) (?:and|to|-) (\d+)/);
+		if (m) {
+			const lo = parseInt(m[1], 10), hi = parseInt(m[2], 10);
+			return { text: "🎲 " + (lo + Math.floor(Math.random() * (hi - lo + 1))) +
+				" (between " + lo + " and " + hi + ")." };
+		}
+
+		// Honest fallback
+		return {
+			text: "That one's outside my homemade brain — I don't want to make something up. " +
+				"I'm best at **game picks**, **page summaries/explanations** (tap 📄), **math**, " +
+				"and **Banner help**. Try one of these:",
+			actions: [
+				{ label: "🎮 What should I play?", ask: "what should i play" },
+				{ label: "📄 Summarize this page", ask: "summarize this page" },
+				{ label: "❓ What can you do?", ask: "what can you do" },
+			],
+		};
+	}
+
+	function attachPageSilent() {
+		const page = currentPage();
+		if (!page) return false;
+		pageContext = page;
+		syncPageChip();
+		return true;
 	}
 
 	/* ---------------- actions ---------------- */
-	async function send(question) {
+	function send(question) {
 		question = (question || "").trim();
-		if (!question || busy) return;
-		if (!apiKey) { syncPanel(); return; }
-		busy = true;
-		els.aiSendBtn.disabled = true;
+		if (!question) return;
 		addMessage("user", question, pageContext
 			? { pageChip: "📄 " + (pageContext.title || pageContext.url) }
 			: null);
-		const thinking = addMessage("model", "Thinking…");
-		try {
-			const answer = await askGemini(question);
-			thinking.remove();
-			addMessage("model", answer);
-			history.push({ role: "user", text: question }, { role: "model", text: answer });
+		const reply = think(question);
+		// Tiny delay so it feels like thinking, not a lookup table.
+		setTimeout(() => {
+			addMessage("model", reply.text, { actions: reply.actions });
+			history.push({ role: "user", text: question }, { role: "model", text: reply.text });
 			saveHistory();
-			syncPanelKeyLine();
-		} catch (err) {
-			thinking.remove();
-			addMessage("model", friendlyError(err), { error: true });
-		} finally {
-			busy = false;
-			els.aiSendBtn.disabled = false;
-			els.aiInput.focus();
-		}
-	}
-
-	function syncPanelKeyLine() {
-		if (apiKey) {
-			els.aiKeyState.textContent = "Key saved on this device" +
-				(model ? " · " + model.replace(/^models\//, "") : "") + ".";
-		}
+		}, 220);
 	}
 
 	fab.addEventListener("click", () => {
 		panel.classList.toggle("hidden");
 		if (!panel.classList.contains("hidden")) {
-			syncPanel();
-			(apiKey ? els.aiInput : els.aiKeyInput).focus();
+			renderHistory();
+			syncPageChip();
+			els.aiInput.focus();
 		}
 	});
 	els.aiCloseBtn.addEventListener("click", () => panel.classList.add("hidden"));
@@ -435,45 +712,9 @@
 		history = [];
 		pageContext = null;
 		saveHistory();
-		if (apiKey) renderHistory();
+		renderHistory();
 		syncPageChip();
 	});
-
-	els.aiKeySaveBtn.addEventListener("click", async () => {
-		const key = els.aiKeyInput.value.trim();
-		if (!key) {
-			els.aiSetupMsg.textContent = "Paste your key first.";
-			return;
-		}
-		els.aiKeySaveBtn.disabled = true;
-		els.aiSetupMsg.textContent = "Checking the key…";
-		apiKey = key;
-		model = "";
-		try {
-			await discoverModel();
-			storeSet(KEY_STORE, apiKey);
-			els.aiKeyInput.value = "";
-			els.aiSetupMsg.textContent = "";
-			syncPanel();
-			els.aiInput.focus();
-		} catch (err) {
-			apiKey = "";
-			els.aiSetupMsg.textContent = friendlyError(err);
-		} finally {
-			els.aiKeySaveBtn.disabled = false;
-		}
-	});
-	els.aiKeyInput.addEventListener("keydown", (e) => {
-		if (e.key === "Enter") els.aiKeySaveBtn.click();
-	});
-	els.aiKeyRemoveBtn.addEventListener("click", () => {
-		apiKey = "";
-		model = "";
-		storeSet(KEY_STORE, null);
-		storeSet(MODEL_STORE, null);
-		syncPanel();
-	});
-
 	els.aiAttachBtn.addEventListener("click", () => {
 		if (attachPage()) els.aiInput.focus();
 	});
@@ -488,22 +729,16 @@
 			els.aiSendBtn.click();
 		}
 	});
-
 	panel.querySelectorAll("[data-ai-quick]").forEach((btn) => {
 		btn.addEventListener("click", () => {
 			const kind = btn.getAttribute("data-ai-quick");
-			if (kind === "games") {
-				send("What game should I play? Suggest a few fun browser games " +
-					"(like Geometry Dash, Repuls, Poki or CrazyGames picks) and why.");
-			} else if (attachPage()) {
-				send(kind === "page-summary"
-					? "Summarize this page in a few short bullet points."
-					: "Explain this page simply, like I'm new to the topic.");
+			if (kind === "games") send("what should i play");
+			else if (kind === "help") send("what can you do");
+			else if (attachPage()) {
+				send(kind === "page-summary" ? "summarize this page" : "explain this page simply");
 			}
 		});
 	});
-
-	// Escape closes the panel (but never while typing a key).
 	document.addEventListener("keydown", (e) => {
 		if (e.key === "Escape" && !panel.classList.contains("hidden")) {
 			panel.classList.add("hidden");

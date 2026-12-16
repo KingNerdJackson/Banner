@@ -703,3 +703,4 @@ h2 { font-size: 1.15rem; margin: 0 0 10px; }
 	cursor: pointer;
 	text-decoration: underline;
 }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
