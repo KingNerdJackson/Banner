@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — The Banner of Students</title>
+<meta name="description" content="Banner settings: theme, tab cloak, panic key, search engine, relays and more.">
+<script src="cloak.js"></script>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script src="settings.js" defer></script>
+<script src="ai.js" defer></script>
+</head>
+<body>
+
+<nav class="pill-nav" aria-label="Main">
+	<a class="brand" href="index.html">🎓 The Banner <span class="brand-accent">of Students</span></a>
+	<div class="pill-nav-links">
+		<a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search</a>
+		<a href="games.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15" cy="13" r="1" fill="currentColor"/><circle cx="18" cy="10" r="1" fill="currentColor"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 5.9 17.6c.8 0 1.6-.4 2.1-1L9.4 15h5.2l1.4 1.6c.5.6 1.3 1 2.1 1a3 3 0 0 0 2.9-2.5l.9-4.5A4.7 4.7 0 0 0 17.3 5Z"/></svg>Games</a>
+		<a href="settings.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Settings</a>
+	</div>
+</nav>
+
+<main class="settings-page">
+	<span class="settings-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</span>
+
+	<!-- Theme -->
+	<section class="set-card">
+		<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r="1" fill="currentColor"/><circle cx="12" cy="7" r="1" fill="currentColor"/><circle cx="15.5" cy="9.5" r="1" fill="currentColor"/><path d="M12 22a2.5 2.5 0 0 1 0-5h2a5 5 0 1 0-2 5Z"/></svg>Theme</h2>
+		<p class="set-desc">Pick a colour theme and a mode. Applies everywhere, instantly.</p>
+		<div class="set-grid" id="themeGrid"></div>
+		<p class="set-label">Mode</p>
+		<div class="segmented" id="appearanceSeg" role="group" aria-label="Appearance mode">
+			<button type="button" data-mode="dark">Dark</button>
+			<button type="button" data-mode="light">Light</button>
+			<button type="button" data-mode="system">System</button>
+		</div>
+	</section>
+
+	<!-- Tab cloak -->
+	<section class="set-card">
+		<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/></svg>Tab cloak</h2>
+		<p class="set-desc">Disguises the tab title &amp; icon. It only changes how the tab looks — not the address bar or what the network sees.</p>
+		<div class="set-grid" id="cloakGrid"></div>
+		<div id="customCloakFields" class="hidden">
+			<div class="set-grid" style="margin-top:10px">
+				<label class="set-field">Tab title
+					<input id="customCloakTitle" type="text" placeholder="My tab title">
+				</label>
+				<label class="set-field">Favicon URL
+					<input id="customCloakFavicon" type="text" placeholder="https://example.com/favicon.ico" spellcheck="false">
+				</label>
+			</div>
+		</div>
+	</section>
+
+	<!-- Auto cloak -->
+	<section class="set-card">
+		<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>Auto cloak</h2>
+		<p class="set-desc">Open the Banner inside a blank-looking tab, with your cloak title &amp; icon.</p>
+		<div class="set-grid-3" id="autoCloakGrid">
+			<button type="button" class="opt-card" data-autocloak="off"><span class="opt-main">Off</span></button>
+			<button type="button" class="opt-card" data-autocloak="about"><span class="opt-main">about:blank</span></button>
+			<button type="button" class="opt-card" data-autocloak="blob"><span class="opt-main">blob:</span></button>
+		</div>
+		<div class="set-row" style="margin-top:14px">
+			<span class="set-status" id="autoCloakStatus">Ready</span>
+			<button type="button" class="set-btn" id="openCloakedBtn" disabled>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
+				Open cloaked tab</button>
+		</div>
+	</section>
+
+	<!-- Panic key -->
+	<section class="set-card">
+		<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>Panic key</h2>
+		<p class="set-desc">Press your panic key anywhere to instantly leave for the redirect site. Press Back in your browser to return. Inside a game the key goes to the game — use the toolbar button there.</p>
+		<div class="set-grid">
+			<div class="set-field">Key
+				<button type="button" class="panic-key-box" id="panicKeyBox" title="Click, then press a key">`</button>
+			</div>
+			<label class="set-field">Redirect to
+				<input id="panicUrlInput" type="text" placeholder="https://classroom.google.com" spellcheck="false">
+			</label>
+		</div>
+		<p class="set-desc" style="margin:10px 0 0">Leave Redirect empty to jump to your tab cloak's real site. <button type="button" class="ai-link-btn" id="panicKeyReset">Reset key to `</button></p>
+	</section>
+
+	<!-- Search engine -->
+	<section class="set-card">
+		<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search engine</h2>
+		<p class="set-desc">Used when you type words (not an address) in the search box.</p>
+		<div class="set-grid-3" id="engineGrid"></div>
+		<div id="customEngineFields" class="hidden" style="margin-top:10px">
+			<label class="set-field">Custom search URL
+				<input id="customEngineInput" type="text" placeholder="https://example.com/search?q=%s" spellcheck="false">
+			</label>
+		</div>
+	</section>
+
+	<!-- Proxy -->
+	<section class="set-card">
+		<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Proxy</h2>
+		<p class="set-desc">Browse mode, relay and transport. Relay traffic is not private — don't sign in to important accounts through Proxy mode.</p>
+		<p class="set-label">Browse mode</p>
+		<div class="segmented" id="browseModeSeg" role="group" aria-label="Browse mode">
+			<button type="button" data-browsemode="proxy">🛡️ Proxy</button>
+			<button type="button" data-browsemode="embed">🖼️ Embed</button>
+		</div>
+		<p class="set-label">Wisp relay</p>
+		<div class="set-grid" id="relayGrid"></div>
+		<p class="set-label">Transport</p>
+		<div class="set-grid" id="transportGrid">
+			<button type="button" class="opt-card" data-transport="libcurl"><span class="opt-main">libcurl<span class="opt-sub">Best compatibility</span></span></button>
+			<button type="button" class="opt-card" data-transport="epoxy"><span class="opt-main">epoxy<span class="opt-sub">Lighter &amp; faster</span></span></button>
+		</div>
+		<div class="set-row" style="margin-top:14px">
+			<span class="set-status" id="relayTestStatus">Relays are only used in Proxy mode.</span>
+			<button type="button" class="set-btn" id="testRelaysBtn">Test all relays</button>
+		</div>
+	</section>
+
+	<div class="set-two">
+		<!-- Banner AI -->
+		<section class="set-card">
+			<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg>Banner AI</h2>
+			<p class="set-desc">Homemade assistant — built into the Banner, runs on your device. No key, no outside service.</p>
+			<div class="ai-stats">
+				<div class="ai-stat"><b id="aiCountStat">0</b><span>Questions answered</span></div>
+				<div class="ai-stat"><b>25</b><span>Games it knows</span></div>
+				<div class="ai-stat"><b>0</b><span>Outside services</span></div>
+			</div>
+			<div class="set-row" style="margin-top:14px">
+				<span class="set-status">Tap the AI button (bottom-right) to chat.</span>
+				<button type="button" class="set-btn" id="clearAiBtn">Clear AI chat</button>
+			</div>
+		</section>
+
+		<!-- Activity data -->
+		<section class="set-card">
+			<h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Activity data</h2>
+			<p class="set-desc">Everything is stored only in this browser.</p>
+			<div class="set-grid">
+				<button type="button" class="set-btn" id="exportBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Export backup</button>
+				<button type="button" class="set-btn" id="importBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0 4 4m-4-4L8 7M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Import backup</button>
+				<button type="button" class="set-btn" id="clearDataBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>Clear saved data</button>
+				<button type="button" class="set-btn" id="resetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Reset settings</button>
+			</div>
+			<input type="file" id="importFile" accept="application/json" class="hidden">
+			<p class="set-status" id="dataStatus" style="margin:12px 0 0">Ready</p>
+		</section>
+	</div>
+</main>
+
+</body>
+</html>

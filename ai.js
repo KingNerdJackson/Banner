@@ -691,6 +691,7 @@
 			? { pageChip: "📄 " + (pageContext.title || pageContext.url) }
 			: null);
 		const reply = think(question);
+		storeSet("banner.aiCount", String((parseInt(storeGet("banner.aiCount") || "0", 10) || 0) + 1));
 		// Tiny delay so it feels like thinking, not a lookup table.
 		setTimeout(() => {
 			addMessage("model", reply.text, { actions: reply.actions });

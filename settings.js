@@ -1,0 +1,362 @@
+"use strict";
+/*
+ * The Banner of Students — settings page (Bull-33 style: stacked cards,
+ * option grids, no dropdowns, everything applies immediately).
+ * Writes the same localStorage keys app.js / cloak.js / theme.js read.
+ */
+(function () {
+	// Keep in sync with WISP_RELAYS in app.js (verified forwarding relays).
+	const WISP_RELAYS = [
+		"wss://lichology.com/wisp/",
+		"wss://wisp.mercurywork.shop/",
+		"wss://definitelyscience.com/wisp/",
+		"wss://mages.io/wisp/",
+	];
+
+	const THEMES = [
+		{ id: "lavender", name: "Lavender", dots: ["#c084fc", "#14101f", "#f3e8ff"] },
+		{ id: "forest", name: "Forest", dots: ["#34d399", "#052e22", "#d1fae5"] },
+		{ id: "indigo", name: "Indigo", dots: ["#6366f1", "#1e1b4b", "#eef2ff"] },
+		{ id: "crimson", name: "Crimson", dots: ["#fb7185", "#4c0519", "#ffe4e6"] },
+	];
+	const ENGINES = [
+		{ id: "ddgLite", name: "DuckDuckGo Lite" },
+		{ id: "ddg", name: "DuckDuckGo" },
+		{ id: "google", name: "Google" },
+		{ id: "bing", name: "Bing" },
+		{ id: "brave", name: "Brave Search" },
+		{ id: "custom", name: "Custom" },
+	];
+
+	function get(key, fallback) {
+		try {
+			const v = localStorage.getItem(key);
+			return v === null ? fallback : v;
+		} catch {
+			return fallback;
+		}
+	}
+	function set(key, value) {
+		try {
+			if (value === null) localStorage.removeItem(key);
+			else localStorage.setItem(key, value);
+		} catch { /* storage blocked */ }
+	}
+	const $ = (id) => document.getElementById(id);
+
+	function markSelected(container, attr, value) {
+		container.querySelectorAll("[" + attr + "]").forEach((el) => {
+			el.classList.toggle("selected", el.getAttribute(attr) === value);
+		});
+	}
+
+	/* ---------------- Theme ---------------- */
+	const themeGrid = $("themeGrid");
+	for (const theme of THEMES) {
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "opt-card";
+		btn.setAttribute("data-theme-choice", theme.id);
+		btn.innerHTML =
+			'<span class="opt-main">' + theme.name + "</span>" +
+			'<span class="theme-dots">' +
+			theme.dots.map((c) => '<i style="background:' + c + '"></i>').join("") +
+			"</span>";
+		btn.addEventListener("click", () => {
+			window.BannerTheme.setTheme(theme.id);
+			markSelected(themeGrid, "data-theme-choice", theme.id);
+		});
+		themeGrid.appendChild(btn);
+	}
+	markSelected(themeGrid, "data-theme-choice", window.BannerTheme.getTheme());
+
+	const appearanceSeg = $("appearanceSeg");
+	appearanceSeg.querySelectorAll("[data-mode]").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			window.BannerTheme.setMode(btn.getAttribute("data-mode"));
+			markSelected(appearanceSeg, "data-mode", btn.getAttribute("data-mode"));
+		});
+	});
+	markSelected(appearanceSeg, "data-mode", window.BannerTheme.getMode());
+
+	/* ---------------- Tab cloak ---------------- */
+	const cloakGrid = $("cloakGrid");
+	const presets = window.BannerCloak.presets;
+	const cloakOrder = ["none", "classroom", "canvas", "ixl", "khan", "spc", "newtab", "drive", "custom"];
+	for (const id of cloakOrder) {
+		const preset = presets[id];
+		if (!preset) continue;
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "opt-card";
+		btn.setAttribute("data-cloak", id);
+		if (id === "custom") btn.style.gridColumn = "1 / -1";
+		const sub = id === "custom"
+			? "Your title & favicon"
+			: preset.title || "Show the real title";
+		btn.innerHTML =
+			(preset.favicon ? '<img class="opt-icon" alt="" src="' + preset.favicon + '">' : "") +
+			'<span class="opt-main">' + preset.name +
+			'<span class="opt-sub">' + sub + "</span></span>";
+		btn.addEventListener("click", () => {
+			window.BannerCloak.set(id);
+			markSelected(cloakGrid, "data-cloak", id);
+			$("customCloakFields").classList.toggle("hidden", id !== "custom");
+		});
+		cloakGrid.appendChild(btn);
+	}
+	markSelected(cloakGrid, "data-cloak", window.BannerCloak.get());
+	$("customCloakFields").classList.toggle("hidden", window.BannerCloak.get() !== "custom");
+	const custom = window.BannerCloak.customCloak();
+	$("customCloakTitle").value = custom.title || "";
+	$("customCloakFavicon").value = custom.favicon || "";
+	function saveCustomCloak() {
+		window.BannerCloak.setCustomCloak(
+			$("customCloakTitle").value.trim(),
+			$("customCloakFavicon").value.trim(),
+		);
+	}
+	$("customCloakTitle").addEventListener("input", saveCustomCloak);
+	$("customCloakFavicon").addEventListener("input", saveCustomCloak);
+
+	/* ---------------- Auto cloak ---------------- */
+	const autoGrid = $("autoCloakGrid");
+	function syncAutoCloak() {
+		const mode = get("banner.autoCloak", "off");
+		markSelected(autoGrid, "data-autocloak", mode);
+		$("openCloakedBtn").disabled = mode === "off";
+		$("autoCloakStatus").textContent = mode === "off"
+			? "Ready"
+			: "Opens the Banner in a " + (mode === "about" ? "about:blank" : "blob:") + " tab.";
+	}
+	autoGrid.querySelectorAll("[data-autocloak]").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			set("banner.autoCloak", btn.getAttribute("data-autocloak"));
+			syncAutoCloak();
+		});
+	});
+	syncAutoCloak();
+
+	$("openCloakedBtn").addEventListener("click", () => {
+		const mode = get("banner.autoCloak", "off");
+		if (mode === "off") return;
+		const target = new URL("index.html", location.href).href;
+		const preset = presets[window.BannerCloak.get()] || presets.none;
+		const customC = window.BannerCloak.customCloak();
+		const title = window.BannerCloak.get() === "custom"
+			? customC.title || "New Tab"
+			: preset.title || "New Tab";
+		const favicon = window.BannerCloak.get() === "custom"
+			? customC.favicon
+			: preset.favicon;
+		const html =
+			"<!doctype html><title>" + title.replace(/</g, "&lt;") + "</title>" +
+			(favicon ? '<link rel="icon" href="' + favicon + '">' : "") +
+			'<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>' +
+			'<iframe src="' + target + '"></iframe>';
+		if (mode === "about") {
+			const win = window.open("about:blank", "_blank");
+			if (!win) {
+				$("autoCloakStatus").textContent = "Pop-up blocked — allow pop-ups for this site and try again.";
+				return;
+			}
+			win.document.write(html);
+			win.document.close();
+		} else {
+			const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+			window.open(url, "_blank");
+		}
+		$("autoCloakStatus").textContent = "Cloaked tab opened.";
+	});
+
+	/* ---------------- Panic key ---------------- */
+	const panicKeyBox = $("panicKeyBox");
+	function syncPanicKey() {
+		panicKeyBox.textContent = window.BannerCloak.panicKey();
+		panicKeyBox.classList.remove("listening");
+	}
+	syncPanicKey();
+	panicKeyBox.addEventListener("click", () => {
+		panicKeyBox.textContent = "Press a key…";
+		panicKeyBox.classList.add("listening");
+		const handler = (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			document.removeEventListener("keydown", handler, true);
+			if (e.key !== "Escape" && e.key.length === 1) {
+				window.BannerCloak.setPanicKey(e.key);
+			}
+			syncPanicKey();
+		};
+		document.addEventListener("keydown", handler, true);
+	});
+	$("panicKeyReset").addEventListener("click", () => {
+		window.BannerCloak.setPanicKey(null);
+		syncPanicKey();
+	});
+	$("panicUrlInput").value = window.BannerCloak.panicUrl();
+	$("panicUrlInput").addEventListener("input", () => {
+		const v = $("panicUrlInput").value.trim();
+		window.BannerCloak.setPanicUrl(/^https?:\/\//i.test(v) ? v : null);
+	});
+
+	/* ---------------- Search engine ---------------- */
+	const engineGrid = $("engineGrid");
+	for (const engine of ENGINES) {
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "opt-card";
+		btn.setAttribute("data-engine", engine.id);
+		btn.innerHTML = '<span class="opt-main">' + engine.name + "</span>";
+		btn.addEventListener("click", () => {
+			set("banner.engine", engine.id);
+			markSelected(engineGrid, "data-engine", engine.id);
+			$("customEngineFields").classList.toggle("hidden", engine.id !== "custom");
+		});
+		engineGrid.appendChild(btn);
+	}
+	markSelected(engineGrid, "data-engine", get("banner.engine", "ddgLite"));
+	$("customEngineFields").classList.toggle("hidden", get("banner.engine", "ddgLite") !== "custom");
+	$("customEngineInput").value = get("banner.engineCustom", "");
+	$("customEngineInput").addEventListener("input", () => {
+		set("banner.engineCustom", $("customEngineInput").value.trim());
+	});
+
+	/* ---------------- Proxy ---------------- */
+	const browseModeSeg = $("browseModeSeg");
+	browseModeSeg.querySelectorAll("[data-browsemode]").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			set("banner.mode", btn.getAttribute("data-browsemode"));
+			markSelected(browseModeSeg, "data-browsemode", btn.getAttribute("data-browsemode"));
+		});
+	});
+	markSelected(browseModeSeg, "data-browsemode", get("banner.mode", "proxy"));
+
+	const relayGrid = $("relayGrid");
+	const relayOptions = [{ value: "auto", label: "Auto", sub: "Fastest relay that answers" }]
+		.concat(WISP_RELAYS.map((url) => ({
+			value: url,
+			label: url.replace(/^wss:\/\//, "").replace(/\/.*$/, ""),
+			sub: url,
+		})));
+	for (const opt of relayOptions) {
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "opt-card";
+		btn.setAttribute("data-relay", opt.value);
+		btn.innerHTML = '<span class="opt-main">' + opt.label +
+			'<span class="opt-sub">' + opt.sub + "</span></span>";
+		btn.addEventListener("click", () => {
+			set("banner.relay", opt.value);
+			markSelected(relayGrid, "data-relay", opt.value);
+		});
+		relayGrid.appendChild(btn);
+	}
+	const savedRelay = get("banner.relay", "auto");
+	markSelected(relayGrid, "data-relay",
+		WISP_RELAYS.includes(savedRelay) ? savedRelay : "auto");
+
+	const transportGrid = $("transportGrid");
+	transportGrid.querySelectorAll("[data-transport]").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			set("banner.transport", btn.getAttribute("data-transport"));
+			markSelected(transportGrid, "data-transport", btn.getAttribute("data-transport"));
+		});
+	});
+	markSelected(transportGrid, "data-transport", get("banner.transport", "libcurl"));
+
+	function probeRelay(url, timeoutMs) {
+		return new Promise((resolve) => {
+			let done = false;
+			let ws;
+			const finish = (ok) => {
+				if (done) return;
+				done = true;
+				try { if (ws) ws.close(); } catch { /* already closed */ }
+				resolve(ok);
+			};
+			try {
+				ws = new WebSocket(url);
+			} catch {
+				finish(false);
+				return;
+			}
+			ws.onopen = () => finish(true);
+			ws.onerror = () => finish(false);
+			setTimeout(() => finish(false), timeoutMs);
+		});
+	}
+	$("testRelaysBtn").addEventListener("click", async () => {
+		const status = $("relayTestStatus");
+		status.textContent = "Probing all relays… (up to ~6s)";
+		const results = await Promise.all(WISP_RELAYS.map(async (url) => ({
+			label: url.replace(/^wss:\/\//, "").replace(/\/.*$/, ""),
+			ok: await probeRelay(url, 5000),
+		})));
+		const alive = results.filter((r) => r.ok).length;
+		status.textContent =
+			results.map((r) => (r.ok ? "✅ " : "❌ ") + r.label).join("  ·  ") +
+			" — " + alive + " of " + results.length + " relays answered.";
+	});
+
+	/* ---------------- Banner AI ---------------- */
+	$("aiCountStat").textContent = get("banner.aiCount", "0");
+	$("clearAiBtn").addEventListener("click", () => {
+		set("banner.aiHistory", null);
+		$("dataStatus").textContent = "AI chat cleared.";
+	});
+
+	/* ---------------- Activity data ---------------- */
+	function bannerKeys() {
+		const keys = [];
+		try {
+			for (let i = 0; i < localStorage.length; i++) {
+				const k = localStorage.key(i);
+				if (k && k.startsWith("banner.")) keys.push(k);
+			}
+		} catch { /* storage blocked */ }
+		return keys;
+	}
+	$("exportBtn").addEventListener("click", () => {
+		const data = {};
+		for (const k of bannerKeys()) data[k] = get(k, "");
+		const blob = new Blob([JSON.stringify({ app: "banner-of-students", data }, null, 2)],
+			{ type: "application/json" });
+		const a = document.createElement("a");
+		a.href = URL.createObjectURL(blob);
+		a.download = "banner-backup.json";
+		a.click();
+		URL.revokeObjectURL(a.href);
+		$("dataStatus").textContent = "Backup downloaded (" + Object.keys(data).length + " settings).";
+	});
+	$("importBtn").addEventListener("click", () => $("importFile").click());
+	$("importFile").addEventListener("change", () => {
+		const file = $("importFile").files[0];
+		if (!file) return;
+		file.text().then((text) => {
+			const parsed = JSON.parse(text);
+			const data = parsed && parsed.data ? parsed.data : parsed;
+			let count = 0;
+			for (const [k, v] of Object.entries(data || {})) {
+				if (k.startsWith("banner.") && typeof v === "string") {
+					set(k, v);
+					count++;
+				}
+			}
+			$("dataStatus").textContent = "Imported " + count + " settings — reloading…";
+			setTimeout(() => location.reload(), 700);
+		}).catch(() => {
+			$("dataStatus").textContent = "That file isn't a Banner backup.";
+		});
+	});
+	$("clearDataBtn").addEventListener("click", () => {
+		for (const k of ["banner.session", "banner.recents", "banner.games.status",
+			"banner.aiHistory", "banner.aiName"]) set(k, null);
+		$("dataStatus").textContent = "Saved data cleared (settings kept).";
+	});
+	$("resetBtn").addEventListener("click", () => {
+		for (const k of bannerKeys()) set(k, null);
+		$("dataStatus").textContent = "Settings reset — reloading…";
+		setTimeout(() => location.reload(), 700);
+	});
+})();

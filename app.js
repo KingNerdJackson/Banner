@@ -75,6 +75,18 @@ const SEARCH_ENGINES = {
 		name: "Bing",
 		url: (q) => "https://www.bing.com/search?q=" + encodeURIComponent(q),
 	},
+	brave: {
+		name: "Brave Search",
+		url: (q) => "https://search.brave.com/search?q=" + encodeURIComponent(q),
+	},
+	custom: {
+		name: "Custom",
+		url: (q) => {
+			const tpl = storeGet("banner.engineCustom", "");
+			if (tpl && tpl.includes("%s")) return tpl.replace("%s", encodeURIComponent(q));
+			return SEARCH_ENGINES.ddgLite.url(q);
+		},
+	},
 };
 
 const QUICK_LINKS = [
@@ -342,7 +354,6 @@ async function applyTransport(kind, wispUrl) {
 	state.relay = wispUrl;
 	storeSet("banner.transport", kind);
 	storeSet("banner.relay", wispUrl);
-	syncSettingsUI();
 	setStatus(
 		"Ready — " + kind + " via " + relayLabel(wispUrl),
 		"ok",
@@ -616,61 +627,6 @@ async function switchRelay() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Settings UI                                                         */
-/* ------------------------------------------------------------------ */
-function syncSettingsUI() {
-	els.transportSelect.value = state.transportKind;
-	// Relay options are built from WISP_RELAYS so the dropdown can never
-	// go stale when the relay list is refreshed (it did once: index.html
-	// hardcoded the old relays).
-	els.relaySelect.innerHTML =
-		'<option value="auto">Auto — fastest relay that answers</option>' +
-		WISP_RELAYS.map(
-			(url) =>
-				'<option value="' + url + '">' + relayLabel(url) + "</option>",
-		).join("");
-	els.relaySelect.value =
-		state.relay === "auto" || WISP_RELAYS.includes(state.relay)
-			? state.relay
-			: "auto";
-	els.engineSelect.value = state.engine;
-	els.cloakSelect.value = window.BannerCloak
-		? window.BannerCloak.get()
-		: "none";
-}
-
-async function testRelays() {
-	els.relayResults.textContent = "Probing all relays… (up to ~6s)";
-	const results = await Promise.all(
-		WISP_RELAYS.map(async (url) => ({
-			url,
-			ok: await probeRelay(url, 5000),
-		})),
-	);
-	els.relayResults.innerHTML = results
-		.map(
-			(r) =>
-				"<div>" +
-				(r.ok ? "✅" : "❌") +
-				" " +
-				relayLabel(r.url) +
-				"</div>",
-		)
-		.join("");
-	const alive = results.filter((r) => r.ok).length;
-	els.relayResults.innerHTML +=
-		"<div><b>" +
-		alive +
-		" of " +
-		results.length +
-		" relays answered.</b> " +
-		(alive === 0
-			? "Your network may block WebSockets, or every relay is down right now."
-			: "Auto mode picks the fastest one that answers.") +
-		"</div>";
-}
-
-/* ------------------------------------------------------------------ */
 /* Resume card + panic buttons                                         */
 /* ------------------------------------------------------------------ */
 function fmtSavedAt(ts) {
@@ -843,62 +799,6 @@ function wire() {
 			showHomeView();
 		}
 	});
-	// Settings.
-	els.transportSelect.addEventListener("change", async () => {
-		const kind = els.transportSelect.value;
-		state.transportKind = kind;
-		storeSet("banner.transport", kind);
-		if (controller) {
-			setStatus("Switching transport to " + kind + "…");
-			try {
-				await applyTransport(kind, state.relay);
-				frame.reload();
-			} catch (err) {
-				setStatus(
-					"Transport switch failed: " + err.message,
-					"error",
-				);
-			}
-		}
-	});
-	els.relaySelect.addEventListener("change", async () => {
-		const choice = els.relaySelect.value;
-		if (choice === "auto") {
-			state.relay = "auto";
-			storeSet("banner.relay", "auto");
-			if (controller) {
-				const { wisp } = await resolveWisp();
-				await applyTransport(state.transportKind, wisp);
-				frame.reload();
-			}
-			return;
-		}
-		state.relay = choice;
-		storeSet("banner.relay", choice);
-		if (controller) {
-			try {
-				await applyTransport(state.transportKind, choice);
-				frame.reload();
-			} catch (err) {
-				setStatus(
-					"Relay switch failed: " + err.message,
-					"error",
-				);
-			}
-		}
-	});
-	els.engineSelect.addEventListener("change", () => {
-		state.engine = els.engineSelect.value;
-		storeSet("banner.engine", state.engine);
-	});
-	els.testRelaysBtn.addEventListener("click", testRelays);
-	// Tab cloak setting.
-	els.cloakSelect.addEventListener("change", () => {
-		if (window.BannerCloak) {
-			window.BannerCloak.set(els.cloakSelect.value);
-		}
-		syncPanicButtons();
-	});
 	// Panic buttons (same as the ` key): jump to the real school site.
 	for (const btn of [els.panicBtn, els.panicToolBtn, els.panicEmbedBtn]) {
 		if (btn) btn.addEventListener("click", panicNow);
@@ -951,13 +851,6 @@ document.addEventListener("DOMContentLoaded", () => {
 		"embedBackBtn",
 		"embedProxyBtn",
 		"embedNewTabBtn",
-		"transportSelect",
-		"relaySelect",
-		"engineSelect",
-		"testRelaysBtn",
-		"relayResults",
-		"cloakSelect",
-		"panicDestLabel",
 		"panicBtn",
 		"panicToolBtn",
 		"panicEmbedBtn",
@@ -993,7 +886,6 @@ document.addEventListener("DOMContentLoaded", () => {
 	}
 
 	renderLists();
-	syncSettingsUI();
 	syncPanicButtons();
 	wire();
 	// The panic key/button (cloak.js) saves the session before jumping.

@@ -38,6 +38,22 @@ school device, and the page saves your taps and becomes your own
 verified list. Filter chips show just the games that work, just the
 blocked ones, or the ones you haven't tried yet.
 
+## Settings page & themes
+
+The pill nav bar (Search / Games / Settings) sits on every page. The
+**Settings** page is a stack of cards, Bull-33 style — no dropdowns,
+everything applies instantly:
+
+- **Theme** — Lavender, Forest, Indigo, Crimson, each with Dark / Light /
+  System mode (dark lavender is the default look).
+- **Tab cloak** — preset cards plus a Custom title & favicon.
+- **Auto cloak** — open the Banner inside an `about:blank` or `blob:` tab.
+- **Panic key** — pick any key and any redirect site.
+- **Search engine** — DuckDuckGo Lite/DuckDuckGo/Google/Bing/Brave/Custom (`%s`).
+- **Proxy** — browse mode, relay cards, transport, Test all relays.
+- **Banner AI** stats + clear chat; **Activity data** — export/import
+  backup, clear saved data, reset settings.
+
 ## Tab cloak & panic
 
 Settings → **Tab cloak** disguises the browser tab as a school site
@@ -192,6 +208,8 @@ relay dropdown in `index.html`.
 | `games.html` + `games.js` | Games page: 25 verified games with Works/Blocked toggles |
 | `cloak.js` | Tab cloak presets + panic key/button (shared by both pages) |
 | `ai.js` | Banner AI: homemade on-device assistant (chat, games, math, page summaries) |
+| `settings.html` + `settings.js` | Settings page: theme, cloak, auto cloak, panic key, search, proxy, data |
+| `theme.js` | Theme + dark/light/system, applied before first paint |
 | `styles.css` | All styling (no external fonts/assets) |
 | `sw.js` | Service worker — hands proxied requests to Scramjet's controller |
 | `404.html` | GitHub Pages fallback — recovers a refreshed proxied page |

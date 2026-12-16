@@ -19,6 +19,9 @@
 
 	var CLASSROOM_URL = "https://classroom.google.com";
 	var STORE_KEY = "banner.cloak";
+	var CUSTOM_KEY = "banner.cloakCustom"; // {title, favicon}
+	var PANIC_KEY_STORE = "banner.panicKey"; // default "`"
+	var PANIC_URL_STORE = "banner.panicUrl"; // overrides preset destination
 
 	// The page's own title, captured before any cloak is applied, so
 	// switching back to "No cloak" restores it. (This script runs after
@@ -105,7 +108,39 @@
 			favicon: svgIcon("#0F9D58", "D"),
 			url: "https://drive.google.com",
 		},
+		custom: {
+			name: "Custom",
+			short: "Classroom",
+			title: null, // from banner.cloakCustom
+			favicon: null,
+			url: null,
+		},
 	};
+
+	function customCloak() {
+		try {
+			var v = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "null");
+			if (v && typeof v === "object") return v;
+		} catch (e) {
+			/* fall through */
+		}
+		return { title: "", favicon: "" };
+	}
+
+	function presetFor(id) {
+		var preset = CLOAKS[id] || CLOAKS.none;
+		if (id === "custom") {
+			var c = customCloak();
+			return {
+				name: preset.name,
+				short: preset.short,
+				title: c.title || null,
+				favicon: c.favicon || null,
+				url: null,
+			};
+		}
+		return preset;
+	}
 
 	var faviconEl = null;
 
@@ -119,7 +154,7 @@
 	}
 
 	function apply(id) {
-		var preset = CLOAKS[id] || CLOAKS.none;
+		var preset = presetFor(id);
 		if (preset.title) {
 			document.title = preset.title;
 		} else if (originalTitle) {
@@ -153,13 +188,36 @@
 
 	// Where the panic jump goes: the chosen cloak's real site, or Google
 	// Classroom when the cloak has no real site (or no cloak is chosen).
+	function panicUrl() {
+		try {
+			var v = localStorage.getItem(PANIC_URL_STORE);
+			if (v && /^https?:\/\//i.test(v)) return v;
+		} catch (e) {
+			/* fall through */
+		}
+		return "";
+	}
+
 	function destination() {
+		var custom = panicUrl();
+		if (custom) return custom;
 		var preset = CLOAKS[get()] || CLOAKS.none;
 		return preset.url || CLASSROOM_URL;
 	}
 
+	function panicKey() {
+		try {
+			var v = localStorage.getItem(PANIC_KEY_STORE);
+			if (v) return v;
+		} catch (e) {
+			/* fall through */
+		}
+		return "`";
+	}
+
 	// Short label for the panic button: the name of the site it jumps to.
 	function destinationShort() {
+		if (panicUrl()) return "Leave";
 		var preset = CLOAKS[get()] || CLOAKS.none;
 		if (preset.url) return preset.short;
 		return "Classroom";
@@ -182,7 +240,7 @@
 	// the framed page, not to this document — use the panic button in the
 	// toolbar instead, which always works.
 	document.addEventListener("keydown", function (e) {
-		if (e.key !== "`") return;
+		if (e.key !== panicKey()) return;
 		if (e.metaKey || e.ctrlKey || e.altKey) return;
 		var t = e.target;
 		if (
@@ -209,5 +267,35 @@
 		panic: panic,
 		destination: destination,
 		destinationShort: destinationShort,
+		customCloak: customCloak,
+		setCustomCloak: function (title, favicon) {
+			try {
+				localStorage.setItem(
+					CUSTOM_KEY,
+					JSON.stringify({ title: title || "", favicon: favicon || "" }),
+				);
+			} catch (e) {
+				/* storage blocked */
+			}
+			if (get() === "custom") apply("custom");
+		},
+		panicKey: panicKey,
+		setPanicKey: function (key) {
+			try {
+				if (key) localStorage.setItem(PANIC_KEY_STORE, key);
+				else localStorage.removeItem(PANIC_KEY_STORE);
+			} catch (e) {
+				/* storage blocked */
+			}
+		},
+		panicUrl: panicUrl,
+		setPanicUrl: function (url) {
+			try {
+				if (url) localStorage.setItem(PANIC_URL_STORE, url);
+				else localStorage.removeItem(PANIC_URL_STORE);
+			} catch (e) {
+				/* storage blocked */
+			}
+		},
 	};
 })();
