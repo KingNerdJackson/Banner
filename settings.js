@@ -172,7 +172,8 @@
 	/* ---------------- Panic key ---------------- */
 	const panicKeyBox = $("panicKeyBox");
 	function syncPanicKey() {
-		panicKeyBox.textContent = window.BannerCloak.panicKey();
+		const k = window.BannerCloak.panicKey();
+		panicKeyBox.textContent = k === "`" ? "`  (backtick)" : k;
 		panicKeyBox.classList.remove("listening");
 	}
 	syncPanicKey();
