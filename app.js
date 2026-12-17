@@ -654,7 +654,7 @@ function createTab(url) {
 		loaded: false,
 	};
 	iframe.addEventListener("load", () => {
-		if (tab.id === activeTabId) updateAddressSoon();
+		if (tab.id === activeTabId) { updateAddressSoon(); updateTabHome(); }
 		refreshTabTitle(tab);
 	});
 	tabs.push(tab);
