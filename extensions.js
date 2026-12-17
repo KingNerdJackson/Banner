@@ -340,82 +340,150 @@
 					  else { state = "sleep"; stateUntil = Infinity; e.target.textContent = "Wake up"; }
 					};
 					cv.onclick = () => body.querySelector("#vp-pet").click();
-					const FUR = "#d8c6ae", FUR2 = "#c4ab8c", CREAM = "#f4ead9";
-					function fluff(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
-					function curls(cx, cy, rx, ry, col, seed) {
-					  for (let i = 0; i < 26; i++) {
-					    const a = (i / 26) * Math.PI * 2 + seed;
-					    const wob = 0.82 + 0.18 * Math.sin(i * 7.3 + seed);
-					    fluff(cx + Math.cos(a) * rx * wob, cy + Math.sin(a) * ry * wob, 13 + (i % 4) * 2.5, col);
-					  }
-					  fluff(cx, cy, Math.min(rx, ry) * 0.95, col);
+					// Realistic Chewie: layered curly fur, shading, shiny nose.
+					function rng(seed) {
+						let n = seed * 7919 + 13;
+						return () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+					}
+					const TONES = ["#e6d7bf", "#d9c6a8", "#c9b18d", "#b89a74", "#efe3cd", "#a98a64"];
+					function furPatch(cx, cy, rx, ry, seed, count, curl) {
+						const r = rng(seed);
+						const g = ctx.createRadialGradient(cx - rx * 0.3, cy - ry * 0.4, 6, cx, cy, Math.max(rx, ry) * 1.15);
+						g.addColorStop(0, "#f0e2c9"); g.addColorStop(0.55, "#dcc7a6"); g.addColorStop(1, "#b3946e");
+						ctx.fillStyle = g;
+						ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill();
+						ctx.save();
+						ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.clip();
+						for (let i = 0; i < count; i++) {
+							const a = r() * Math.PI * 2, d = Math.sqrt(r());
+							const x = cx + Math.cos(a) * rx * d, y = cy + Math.sin(a) * ry * d;
+							const len = (curl || 9) * (0.6 + r() * 0.9);
+							const dir = Math.atan2(y - cy, x - cx) + (r() - 0.5) * 1.6;
+							ctx.strokeStyle = TONES[(r() * TONES.length) | 0];
+							ctx.globalAlpha = 0.5 + r() * 0.5;
+							ctx.lineWidth = 1.6 + r() * 1.8;
+							ctx.beginPath();
+							ctx.moveTo(x, y);
+							ctx.quadraticCurveTo(
+								x + Math.cos(dir + 0.9) * len * 0.6, y + Math.sin(dir + 0.9) * len * 0.6 + 2,
+								x + Math.cos(dir) * len, y + Math.sin(dir) * len + 3);
+							ctx.stroke();
+						}
+						ctx.restore();
+						ctx.globalAlpha = 1;
+					}
+					function softEllipse(cx, cy, rx, ry, c0, c1) {
+						const g = ctx.createRadialGradient(cx - rx * 0.3, cy - ry * 0.4, 4, cx, cy, Math.max(rx, ry) * 1.2);
+						g.addColorStop(0, c0); g.addColorStop(1, c1);
+						ctx.fillStyle = g;
+						ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill();
 					}
 					let t = 0;
 					function draw() {
-					  t++;
-					  if (state !== "sleep" && Date.now() > stateUntil) state = "idle";
-					  ctx.clearRect(0, 0, 260, 240);
-					  const breathe = Math.sin(t / 28) * 2;
-					  const jump = state === "happy" ? Math.abs(Math.sin(t / 7)) * 20 : state === "play" ? Math.abs(Math.sin(t / 6)) * 12 : 0;
-					  const headDown = state === "eat" ? 20 + Math.sin(t / 5) * 5 : state === "sleep" ? 12 : 0;
-					  const wag = Math.sin(t / (state === "happy" || state === "play" ? 3 : 9)) * 0.55;
-					  const cx = 130, baseY = 205 - jump;
-					  // tail
-					  ctx.save(); ctx.translate(cx + 52, baseY - 42); ctx.rotate(-0.7 + wag);
-					  curls(16, 0, 20, 10, FUR2, 2); ctx.restore();
-					  // body (sitting)
-					  curls(cx, baseY - 48 + breathe * 0.4, 52, 56, FUR, 1);
-					  fluff(cx, baseY - 34, 26, CREAM); // white chest patch
-					  // front legs + paws
-					  curls(cx - 26, baseY - 16, 13, 24, FUR, 3);
-					  curls(cx + 26, baseY - 16, 13, 24, FUR, 4);
-					  fluff(cx - 28, baseY + 4, 14, FUR2); fluff(cx + 28, baseY + 4, 14, FUR2);
-					  // ears
-					  const earFlop = state === "happy" ? Math.sin(t / 7) * 6 : Math.sin(t / 30) * 2;
-					  curls(cx - 44, baseY - 128 + headDown + earFlop, 17, 34, FUR2, 5);
-					  curls(cx + 44, baseY - 128 + headDown - earFlop, 17, 34, FUR2, 6);
-					  // head
-					  const hy = baseY - 138 + headDown + breathe;
-					  curls(cx, hy, 46, 42, FUR, 7);
-					  fluff(cx, hy + 16, 24, CREAM); // muzzle
-					  fluff(cx, hy + 4, 9, "#1c1c22"); // nose
-					  ctx.strokeStyle = "#8a7358"; ctx.lineWidth = 2;
-					  ctx.beginPath(); ctx.arc(cx, hy + 16, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-					  // eyes (blink / sleep)
-					  const blink = state === "sleep" || (t % 190) > 182;
-					  ctx.strokeStyle = "#241d16"; ctx.fillStyle = "#241d16"; ctx.lineWidth = 3;
-					  for (const dx of [-19, 19]) {
-					    if (blink) { ctx.beginPath(); ctx.moveTo(cx + dx - 6, hy - 12); ctx.lineTo(cx + dx + 6, hy - 12); ctx.stroke(); }
-					    else { fluff(cx + dx, hy - 12, 5.5, "#241d16"); fluff(cx + dx + 2, hy - 14, 1.8, "#fff"); }
-					  }
-					  // collar
-					  ctx.fillStyle = "#7fb2e5";
-					  ctx.beginPath(); ctx.ellipse(cx, hy + 40, 34, 9, 0, 0, 7); ctx.fill();
-					  fluff(cx, hy + 48, 5, "#ffd60a");
-					  if (state === "eat") {
-					    ctx.fillStyle = "#e8e8f0"; ctx.beginPath();
-					    ctx.ellipse(cx, 222, 34, 10, 0, 0, 7); ctx.fill();
-					    ctx.fillStyle = "#a9743f"; ctx.beginPath();
-					    ctx.ellipse(cx, 219, 26, 7, 0, 0, 7); ctx.fill();
-					  }
-					  if (ball) {
-					    ball.vy += 0.35; ball.x += ball.vx; ball.y += ball.vy;
-					    if (ball.y > 208) { ball.y = 208; ball.vy *= -0.72; }
-					    if (ball.x > 240 || ball.x < 20) ball.vx *= -1;
-					    fluff(ball.x, ball.y, 11, "#ff5d8f"); fluff(ball.x - 3, ball.y - 3, 4, "#ffd6e8");
-					    if (state !== "play") ball = null;
-					  }
-					  hearts = hearts.filter((h) => h.life > 0);
-					  ctx.fillStyle = "#ff5d8f"; ctx.font = "16px system-ui"; ctx.textAlign = "center";
-					  for (const h of hearts) { h.y += h.vy; h.life--; ctx.fillText("♥", h.x, h.y); }
-					  if (state === "sleep") {
-					    ctx.fillStyle = "#8ab6ff"; ctx.font = "700 18px system-ui";
-					    const z = (t / 40) % 3;
-					    ctx.fillText("z", cx + 52, hy - 30 - z * 8);
-					    ctx.font = "700 24px system-ui";
-					    ctx.fillText("Z", cx + 68, hy - 52 - z * 8);
-					  }
-					  requestAnimationFrame(draw);
+						t++;
+						if (state !== "sleep" && Date.now() > stateUntil) state = "idle";
+						ctx.clearRect(0, 0, 260, 240);
+						const breathe = Math.sin(t / 28) * 1.6;
+						const jump = state === "happy" ? Math.abs(Math.sin(t / 7)) * 18 : state === "play" ? Math.abs(Math.sin(t / 6)) * 11 : 0;
+						const headDown = state === "eat" ? 22 + Math.sin(t / 5) * 5 : state === "sleep" ? 13 : 0;
+						const wag = Math.sin(t / (state === "happy" || state === "play" ? 3 : 9)) * 0.5;
+						const cx = 130, baseY = 208 - jump;
+						// soft ground shadow (him only, no room)
+						ctx.fillStyle = "rgba(0,0,0,0.22)";
+						ctx.beginPath(); ctx.ellipse(cx, 224, 62 - jump * 0.7, 9, 0, 0, 7); ctx.fill();
+						// tail behind body
+						ctx.save(); ctx.translate(cx + 50, baseY - 34); ctx.rotate(-0.75 + wag);
+						furPatch(20, 0, 26, 12, 21, 90, 8); ctx.restore();
+						// haunches + sitting body
+						furPatch(cx - 42, baseY - 26, 26, 34, 22, 150, 10);
+						furPatch(cx + 42, baseY - 26, 26, 34, 23, 150, 10);
+						furPatch(cx, baseY - 56 + breathe * 0.4, 50, 58, 24, 320, 11);
+						// white chest patch like his photo
+						softEllipse(cx, baseY - 44, 23, 34, "#faf3e6", "#e3d5bc");
+						furPatch(cx, baseY - 44, 20, 30, 25, 60, 7);
+						softEllipse(cx, baseY - 48, 15, 24, "rgba(250,243,230,0.85)", "rgba(227,213,188,0.4)");
+						// front legs + paws with toe lines
+						furPatch(cx - 25, baseY - 20, 13, 30, 26, 130, 9);
+						furPatch(cx + 25, baseY - 20, 13, 30, 27, 130, 9);
+						for (const dx of [-27, 27]) {
+							softEllipse(cx + dx, baseY + 8, 16, 9, "#e9dbc2", "#bfa37c");
+							ctx.strokeStyle = "rgba(120,95,64,0.55)"; ctx.lineWidth = 1.4;
+							for (const toe of [-6, 0, 6]) {
+								ctx.beginPath();
+								ctx.moveTo(cx + dx + toe, baseY + 3);
+								ctx.lineTo(cx + dx + toe, baseY + 11);
+								ctx.stroke();
+							}
+						}
+						// long floppy ears
+						const earFlop = state === "happy" ? Math.sin(t / 7) * 5 : Math.sin(t / 30) * 1.6;
+						const hy = baseY - 140 + headDown + breathe;
+						furPatch(cx - 46, hy + 16 + earFlop, 17, 38, 28, 220, 11);
+						furPatch(cx + 46, hy + 16 - earFlop, 17, 38, 29, 220, 11);
+						// head + topknot curls
+						furPatch(cx, hy, 45, 42, 30, 380, 10);
+						furPatch(cx, hy - 34, 34, 18, 31, 200, 9);
+						// muzzle + white chin beard
+						softEllipse(cx, hy + 20, 25, 19, "#f7efdd", "#dcc7a6");
+						furPatch(cx, hy + 26, 20, 14, 32, 90, 7);
+						softEllipse(cx, hy + 30, 13, 9, "#fdf8ec", "#e8dcc4");
+						// shiny black nose
+						softEllipse(cx, hy + 9, 10.5, 8, "#3a3a42", "#0c0c10");
+						ctx.fillStyle = "rgba(255,255,255,0.75)";
+						ctx.beginPath(); ctx.ellipse(cx - 3.5, hy + 6, 3.4, 2.1, -0.5, 0, 7); ctx.fill();
+						// mouth
+						ctx.strokeStyle = "rgba(90,68,44,0.8)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+						ctx.beginPath(); ctx.moveTo(cx, hy + 17); ctx.lineTo(cx, hy + 22); ctx.stroke();
+						ctx.beginPath(); ctx.arc(cx - 7, hy + 20, 7, 0.1 * Math.PI, 0.75 * Math.PI); ctx.stroke();
+						ctx.beginPath(); ctx.arc(cx + 7, hy + 20, 7, 0.25 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+						if (state === "happy" || state === "eat") {
+							softEllipse(cx, hy + 30, 7, 9, "#ff9db4", "#e56b8c"); // tongue
+						}
+						// eyes: dark, glossy, with lids when blinking/sleeping
+						const blink = state === "sleep" || (t % 190) > 182;
+						for (const dx of [-19, 19]) {
+							if (blink) {
+								ctx.strokeStyle = "#4a3826"; ctx.lineWidth = 2.6;
+								ctx.beginPath(); ctx.arc(cx + dx, hy - 14, 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+							} else {
+								softEllipse(cx + dx, hy - 13, 6.4, 7.4, "#4a3421", "#140d07");
+								ctx.fillStyle = "#fff";
+								ctx.beginPath(); ctx.arc(cx + dx + 2.2, hy - 16, 2, 0, 7); ctx.fill();
+								ctx.beginPath(); ctx.arc(cx + dx - 2, hy - 10.5, 1.1, 0, 7); ctx.fill();
+								ctx.strokeStyle = "rgba(74,56,38,0.65)"; ctx.lineWidth = 2;
+								ctx.beginPath(); ctx.arc(cx + dx, hy - 15, 7.6, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+							}
+							// shaggy brow
+							furPatch(cx + dx, hy - 25, 11, 6, 40 + dx, 40, 6);
+						}
+						// blue collar + gold tag (like his photo)
+						ctx.fillStyle = "#5b8fd6";
+						ctx.beginPath(); ctx.ellipse(cx, hy + 43, 33, 9, 0, 0, 7); ctx.fill();
+						ctx.fillStyle = "rgba(255,255,255,0.35)";
+						ctx.beginPath(); ctx.ellipse(cx, hy + 40, 33, 4, 0, 0, 7); ctx.fill();
+						softEllipse(cx, hy + 52, 5.5, 5.5, "#ffe27a", "#d9a514");
+						if (state === "eat") {
+							softEllipse(cx, 224, 36, 11, "#f2f2f8", "#b9b9c9");
+							softEllipse(cx, 220, 27, 7.5, "#b9834e", "#7d5327");
+						}
+						if (ball) {
+							ball.vy += 0.35; ball.x += ball.vx; ball.y += ball.vy;
+							if (ball.y > 208) { ball.y = 208; ball.vy *= -0.72; }
+							if (ball.x > 240 || ball.x < 20) ball.vx *= -1;
+							softEllipse(ball.x, ball.y, 11, 11, "#ffb3cd", "#e56b8c");
+							if (state !== "play") ball = null;
+						}
+						hearts = hearts.filter((h) => h.life > 0);
+						ctx.fillStyle = "#ff5d8f"; ctx.font = "16px system-ui"; ctx.textAlign = "center";
+						for (const h of hearts) { h.y += h.vy; h.life--; ctx.fillText("♥", h.x, h.y); }
+						if (state === "sleep") {
+							ctx.fillStyle = "#8ab6ff"; ctx.font = "700 18px system-ui";
+							const z = (t / 40) % 3;
+							ctx.fillText("z", cx + 54, hy - 34 - z * 8);
+							ctx.font = "700 25px system-ui";
+							ctx.fillText("Z", cx + 70, hy - 56 - z * 8);
+						}
+						requestAnimationFrame(draw);
 					}
 					setInterval(() => {
 					  hunger = Math.max(0, hunger - 1);
