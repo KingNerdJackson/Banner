@@ -688,7 +688,7 @@
 		if (has("what can you code", "can you code")) {
 			return {
 				text: "Yes — coding is homemade too. I can write:\n" +
-					"- **Custom extensions** I install for you: stopwatch, countdown timer, to-do list, counter, dice roller, password maker, color picker, magic 8-ball, rock-paper-scissors, word counter, notes, break reminder, name picker\n" +
+					"- **Custom extensions** I install for you: stopwatch, countdown timer, to-do list, counter, dice roller, password maker, color picker, magic 8-ball, rock-paper-scissors, word counter, notes, break reminder, name picker, virtual pet dog\n" +
 					"- **Google Apps Script projects** with copy buttons + deploy steps: leaderboard, chat backend, sheet form, visit counter, quote API, email form, Drive lister, to-do API, starter web app\n\n" +
 					"Try one:",
 				actions: [
