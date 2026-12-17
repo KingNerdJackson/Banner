@@ -673,6 +673,50 @@ function refreshTabTitle(tab) {
 	}
 }
 
+
+/* New-tab home page: shown instead of a blank white page. */
+const TAB_HOME_LINKS = [
+	["YouTube", "https://www.youtube.com"],
+	["Geometry Dash", "https://geometrydash.gg"],
+	["Infinite Craft", "https://neal.fun/infinite-craft"],
+	["CrazyGames", "https://www.crazygames.com"],
+	["Repuls", "https://repuls.io"],
+	["DuckDuckGo", "https://lite.duckduckgo.com"],
+];
+function renderTabHome() {
+	if (!els.tabHomeGrid) return;
+	els.tabHomeGrid.innerHTML = "";
+	for (const [name, url] of TAB_HOME_LINKS) {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.className = "tab-home-tile";
+		const icon = window.BannerIcons ? window.BannerIcons.forName(name) : "";
+		b.innerHTML = '<span class="tile-icon">' + icon + "</span><span></span>";
+		b.lastChild.textContent = name;
+		b.addEventListener("click", () => go(url));
+		els.tabHomeGrid.appendChild(b);
+	}
+	els.tabHomeRecents.innerHTML = "";
+	const recents = recentList.slice(0, 8);
+	els.tabHomeRecentLabel.classList.toggle("hidden", recents.length === 0);
+	for (const r of recents) {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.className = "tab-home-recent";
+		try { b.textContent = new URL(r.url).hostname.replace(/^www\./, ""); }
+		catch { b.textContent = r.url; }
+		b.title = r.url;
+		b.addEventListener("click", () => go(r.url));
+		els.tabHomeRecents.appendChild(b);
+	}
+}
+function updateTabHome() {
+	if (!els.tabHome) return;
+	const show = !currentUrl;
+	els.tabHome.classList.toggle("hidden", !show);
+	if (show) renderTabHome();
+}
+
 function activateTab(id) {
 	const tab = tabs.find((t) => t.id === id);
 	if (!tab) return;
@@ -694,6 +738,7 @@ function activateTab(id) {
 	}
 	renderTabStrip();
 	persistTabs();
+	updateTabHome();
 }
 
 function closeTab(id) {
@@ -740,7 +785,8 @@ async function openNewTab(url) {
 	} else {
 		els.addressBar.value = "";
 		els.addressBar.placeholder = "Type an address or search, then press Enter";
-		els.addressBar.focus();
+		updateTabHome();
+		if (els.tabHomeInput) els.tabHomeInput.focus();
 	}
 }
 
@@ -769,6 +815,7 @@ async function go(url) {
 	currentUrl = url;
 	els.addressBar.value = url;
 	showBrowserView();
+	updateTabHome();
 	setLoading("Starting the proxy… (first load takes a few seconds)");
 	try {
 		await boot();
@@ -989,6 +1036,16 @@ function wire() {
 		const url = parseInput(els.searchInput.value);
 		if (url) go(url);
 	});
+	const tabHomeSubmit = () => {
+		const url = parseInput(els.tabHomeInput.value);
+		if (url) go(url);
+	};
+	if (els.tabHomeGo) els.tabHomeGo.addEventListener("click", tabHomeSubmit);
+	if (els.tabHomeInput) {
+		els.tabHomeInput.addEventListener("keydown", (e) => {
+			if (e.key === "Enter") tabHomeSubmit();
+		});
+	}
 	// Mode switch.
 	els.modeProxyBtn.addEventListener("click", () => setMode("proxy"));
 	els.modeEmbedBtn.addEventListener("click", () => setMode("embed"));
@@ -1118,6 +1175,12 @@ document.addEventListener("DOMContentLoaded", () => {
 		"loadingOverlay",
 		"loadingText",
 		"frameWrap",
+		"tabHome",
+		"tabHomeInput",
+		"tabHomeGo",
+		"tabHomeGrid",
+		"tabHomeRecents",
+		"tabHomeRecentLabel",
 		"tabStrip",
 		"popOutBtn",
 		"addressBar",

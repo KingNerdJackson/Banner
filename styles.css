@@ -1379,3 +1379,27 @@ button, a, input, textarea, select { transition: border-color 0.15s ease, backgr
 
 /* AI code blocks */
 .ai-code{background:#0d1020;color:#dbeafe;border:1px solid var(--border);border-radius:10px;padding:10px 12px;overflow:auto;max-height:300px;font-size:12px;line-height:1.45;white-space:pre}
+
+/* New-tab home page inside the proxy view */
+.frame-wrap{position:relative}
+.tab-home{position:absolute;inset:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(900px 500px at 50% -10%,var(--accent-soft),transparent 65%),var(--bg);z-index:5}
+.tab-home.hidden{display:none}
+.tab-home-inner{width:min(680px,92%);padding:7vh 0 48px;text-align:center}
+.tab-home-flag{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent),#a855f7);box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.tab-home-flag svg{width:32px;height:32px}
+.tab-home-title{font-size:clamp(26px,4.5vw,38px);font-weight:850;letter-spacing:-.02em;color:var(--text);margin:0}
+.tab-home-sub{color:var(--muted);margin:6px 0 22px;font-size:16px}
+.tab-home-search{display:flex;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.20)}
+.tab-home-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:16px;padding:10px 16px}
+.tab-home-search input::placeholder{color:var(--muted)}
+.tab-home-search button{border:0;cursor:pointer;border-radius:999px;padding:10px 26px;font:inherit;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),#a855f7)}
+.tab-home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px;margin-top:28px}
+.tab-home-tile{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:18px;padding:18px 8px 14px;cursor:pointer;font:inherit;font-weight:700;font-size:13.5px;display:flex;flex-direction:column;align-items:center;gap:10px;transition:transform .15s,box-shadow .15s}
+.tab-home-tile:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.22)}
+.tab-home-tile .tile-icon{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent)}
+.tab-home-tile .tile-icon svg{width:26px;height:26px}
+.tab-home-label{text-align:left;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:30px 2px 10px}
+.tab-home-label.hidden{display:none}
+.tab-home-recents{display:flex;flex-wrap:wrap;gap:8px}
+.tab-home-recent{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab-home-recent:hover{border-color:var(--accent);color:var(--accent)}

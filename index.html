@@ -7,9 +7,9 @@
 <meta name="description" content="Browse anything. Play anything. A static web proxy with a Proxy mode and a direct Embed mode.">
 <script src="cloak.js"></script>
 <script src="theme.js"></script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=tabhome">
 <script src="icons.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js?v=tabhome" defer></script>
 <script src="coder.js" defer></script>
 <script src="ai.js" defer></script>
 <script src="extensions.js?v=chewie-photo" defer></script>
@@ -130,7 +130,22 @@
 		<button type="button" id="stallReloadBtn" class="tool-btn">Reload</button>
 		<button type="button" id="stallDismissBtn" class="tool-btn" title="Dismiss">✕</button>
 	</div>
-	<div id="frameWrap" class="frame-wrap"></div>
+	<div id="frameWrap" class="frame-wrap">
+		<div id="tabHome" class="tab-home hidden">
+			<div class="tab-home-inner">
+				<div class="tab-home-flag" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5" fill="currentColor" stroke="none"/></svg></div>
+				<h1 class="tab-home-title">The Banner of Students</h1>
+				<p class="tab-home-sub">Where to?</p>
+				<div class="tab-home-search">
+					<input id="tabHomeInput" type="text" placeholder="Search or type a web address…" spellcheck="false" aria-label="Search or type a web address">
+					<button type="button" id="tabHomeGo">Go</button>
+				</div>
+				<div class="tab-home-grid" id="tabHomeGrid"></div>
+				<p class="tab-home-label hidden" id="tabHomeRecentLabel">Recent</p>
+				<div class="tab-home-recents" id="tabHomeRecents"></div>
+			</div>
+		</div>
+	</div>
 </div>
 
 <!-- =========================== EMBED VIEW =========================== -->
