@@ -1376,3 +1376,6 @@ button, a, input, textarea, select { transition: border-color 0.15s ease, backgr
 .creator-chip{color:var(--text)}
 .creator-game-card{color:var(--text)}
 .stall-bar{color:var(--text)}
+
+/* AI code blocks */
+.ai-code{background:#0d1020;color:#dbeafe;border:1px solid var(--border);border-radius:10px;padding:10px 12px;overflow:auto;max-height:300px;font-size:12px;line-height:1.45;white-space:pre}

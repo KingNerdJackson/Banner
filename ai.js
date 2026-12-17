@@ -194,7 +194,13 @@
 		}[c]));
 	}
 	function renderText(s) {
-		const lines = escapeHtml(s).split("\n");
+		// Pull out ``` code fences first so code renders verbatim.
+		const fences = [];
+		const stripped = s.replace(/```[a-z]*\n([\s\S]*?)```/g, (m, code) => {
+			fences.push(code.replace(/\n$/, ""));
+			return "\u0001FENCE" + (fences.length - 1) + "\u0001";
+		});
+		const lines = escapeHtml(stripped).split("\n");
 		let html = "";
 		let inList = false;
 		for (const line of lines) {
@@ -207,7 +213,10 @@
 				html += "<li>" + text + "</li>";
 			} else {
 				if (inList) { html += "</ul>"; inList = false; }
-				if (text.trim()) html += "<p>" + text + "</p>";
+				const fence = text.trim().match(/^\u0001FENCE(\d+)\u0001$/);
+				if (fence) {
+					html += '<pre class="ai-code">' + escapeHtml(fences[+fence[1]]) + "</pre>";
+				} else if (text.trim()) html += "<p>" + text + "</p>";
 			}
 		}
 		if (inList) html += "</ul>";
@@ -243,6 +252,19 @@
 					if (action.go) goTo(action.go);
 					else if (action.href) location.href = action.href;
 					else if (action.ask) send(action.ask);
+					else if (action.copy) {
+						navigator.clipboard.writeText(action.copy).then(
+							() => { btn.textContent = "Copied!"; },
+							() => { btn.textContent = "Copy failed — select the code"; },
+						);
+					} else if (action.installExt) {
+						if (window.BannerExtensions && window.BannerExtensions.installCustom) {
+							window.BannerExtensions.installCustom(action.installExt.name, action.installExt.code);
+							btn.textContent = "Installed!";
+						} else {
+							btn.textContent = "Extensions unavailable here";
+						}
+					}
 				});
 				row.appendChild(btn);
 			}
@@ -553,6 +575,8 @@
 			"\"list headings\", \"find <word>\", \"how long to read?\"\n" +
 			"- **Math** — \"what's 15% of 80\", \"sqrt(144) + 3^2\", \"half of 46\"\n" +
 			"- **Banner help** — proxy vs embed, relays, cloak, panic key, page not loading\n" +
+			"- **Coding** — \"make me a stopwatch extension\" (I write it and install it), " +
+			"\"code a leaderboard for Google Scripts\", \"make a sheet form script\"\n" +
 			"- **Time & date** — just ask\n\n" +
 			"I'm a rule-based brain built into the Banner, not a giant cloud AI — " +
 			"so random trivia is hit-or-miss, but the stuff above I'm good at.";
@@ -614,6 +638,43 @@
 			}
 		}
 
+
+		// Coding: custom extensions + Google Apps Script (homemade coder)
+		const wantsCode = has("extension", "apps script", "app script", "google script",
+			"code.gs", "code me", "code a", "code an", "write code", "make me a widget",
+			"bookmarklet");
+		if (wantsCode && window.BannerCoder) {
+			if (has("extension", "widget", "bookmarklet") &&
+				!has("apps script", "google script", "code.gs")) {
+				const ext = window.BannerCoder.makeExtension(raw);
+				return {
+					text: "I coded you a **" + ext.name + "** extension. " + ext.explain +
+						"\n\nTap **Install** and it appears in the dock (bottom-left) right away:\n" +
+						"```js\n" + ext.code + "\n```",
+					actions: [
+						{ label: "Install " + ext.name, installExt: { name: ext.name, code: ext.code } },
+						{ label: "Copy code", copy: ext.code },
+					],
+				};
+			}
+			const app = window.BannerCoder.makeAppsScript(raw);
+			let text = "I coded **" + app.name + "** for Google Apps Script. " + app.explain;
+			const actions = [];
+			for (const file of app.files) {
+				text += "\n\n**" + file.name + "**\n```js\n" + file.code + "\n```";
+				actions.push({ label: "Copy " + file.name, copy: file.code });
+			}
+			text += "\n\n" + app.steps;
+			return { text, actions };
+		}
+		if (has("code a game", "make a game", "build a game", "create a game")) {
+			return {
+				text: "Games are the **Create** tab's job — my homemade game brain lives there. " +
+					"Describe any game and it builds it instantly.",
+				actions: [{ label: "Open Create", href: "creator.html" }],
+			};
+		}
+
 		// Game recommendations
 		if (has("what should i play", "recommend", "game", "play something", "bored", "fun")) {
 			if (has("another", "different", "more")) return recommendGames("game");
@@ -623,6 +684,19 @@
 		// Banner help
 		for (const topic of HELP) {
 			if (topic.keys.some((k) => q.includes(k))) return { text: topic.text };
+		}
+		if (has("what can you code", "can you code")) {
+			return {
+				text: "Yes — coding is homemade too. I can write:\n" +
+					"- **Custom extensions** I install for you: stopwatch, countdown timer, to-do list, counter, dice roller, password maker, color picker, magic 8-ball, rock-paper-scissors, word counter, notes, break reminder, name picker\n" +
+					"- **Google Apps Script projects** with copy buttons + deploy steps: leaderboard, chat backend, sheet form, visit counter, quote API, email form, Drive lister, to-do API, starter web app\n\n" +
+					"Try one:",
+				actions: [
+					{ label: "Make a stopwatch extension", ask: "make me a stopwatch extension" },
+					{ label: "Code a leaderboard script", ask: "code a leaderboard for google scripts" },
+					{ label: "Make a to-do extension", ask: "make me a to-do list extension" },
+				],
+			};
 		}
 		if (has("what can you do", "help", "abilities", "features")) return { text: capabilities() };
 
@@ -742,6 +816,7 @@
 			const kind = btn.getAttribute("data-ai-quick");
 			if (kind === "games") send("what should i play");
 			else if (kind === "help") send("what can you do");
+			else if (kind === "code") send("what can you code");
 			else if (attachPage()) {
 				send(kind === "page-summary" ? "summarize this page" : "explain this page simply");
 			}

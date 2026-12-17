@@ -84,6 +84,7 @@
 		const btn = document.createElement("button");
 		btn.type = "button";
 		btn.className = "ext-dock-btn";
+		btn.dataset.ext = id;
 		btn.title = label;
 		btn.setAttribute("aria-label", label);
 		btn.innerHTML = icon;
@@ -355,6 +356,21 @@
 		customList,
 		saveCustom(list) {
 			set(CUSTOM_KEY, JSON.stringify(list));
+		},
+		// Used by Banner AI: save a homemade extension, add its dock
+		// button right away, and run it once so the user sees it.
+		installCustom(name, code) {
+			const list = customList().filter((e) => e.name !== name);
+			const ext = { name, code, enabled: true };
+			list.push(ext);
+			set(CUSTOM_KEY, JSON.stringify(list));
+			if (!dock.isConnected) document.body.appendChild(dock);
+			const existing = dock.querySelector('[data-ext="custom-' + name + '"]');
+			if (!existing) {
+				dockButton("custom-" + name, ICON.puzzle, name, () => runCustom(ext));
+			}
+			runCustom(ext);
+			toast('Extension "' + name + '" installed — find it in the dock, bottom-left.');
 		},
 	};
 })();
