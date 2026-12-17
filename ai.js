@@ -639,6 +639,10 @@
 		}
 
 
+		if (has("virtual pet", "chewie")) {
+			return { text: "He's built into the Banner now — no coding needed. Go to **Settings → Extensions**, type the secret code in the code bar, and he unlocks in the dock. 🐾" };
+		}
+
 		// Coding: custom extensions + Google Apps Script (homemade coder)
 		const wantsCode = has("extension", "apps script", "app script", "google script",
 			"code.gs", "code me", "code a", "code an", "write code", "make me a widget",
@@ -688,7 +692,7 @@
 		if (has("what can you code", "can you code")) {
 			return {
 				text: "Yes — coding is homemade too. I can write:\n" +
-					"- **Custom extensions** I install for you: stopwatch, countdown timer, to-do list, counter, dice roller, password maker, color picker, magic 8-ball, rock-paper-scissors, word counter, notes, break reminder, name picker, virtual pet dog\n" +
+					"- **Custom extensions** I install for you: stopwatch, countdown timer, to-do list, counter, dice roller, password maker, color picker, magic 8-ball, rock-paper-scissors, word counter, notes, break reminder, name picker\n" +
 					"- **Google Apps Script projects** with copy buttons + deploy steps: leaderboard, chat backend, sheet form, visit counter, quote API, email form, Drive lister, to-do API, starter web app\n\n" +
 					"Try one:",
 				actions: [

@@ -327,6 +327,24 @@
 		}
 	}
 
+	const secretBtn = $("secretCodeBtn");
+	if (secretBtn) {
+		const tryCode = () => {
+			const got = window.BannerExtensions && window.BannerExtensions.redeemCode($("secretCode").value);
+			if (got === "chewie") {
+				$("secretCodeStatus").textContent = "Chewie unlocked! Reloading…";
+				setTimeout(() => location.reload(), 700);
+			} else {
+				$("secretCodeStatus").textContent = "That code doesn't unlock anything.";
+			}
+		};
+		secretBtn.addEventListener("click", tryCode);
+		$("secretCode").addEventListener("keydown", (e) => { if (e.key === "Enter") tryCode(); });
+		if (window.BannerExtensions && window.BannerExtensions.chewieUnlocked()) {
+			$("secretCodeStatus").textContent = "Chewie is unlocked — he's in the list above and the dock.";
+		}
+	}
+
 	function renderCustomExts() {
 		const list = $("customExtList");
 		list.innerHTML = "";
