@@ -82,7 +82,7 @@
 	/* ---------------- Tab cloak ---------------- */
 	const cloakGrid = $("cloakGrid");
 	const presets = window.BannerCloak.presets;
-	const cloakOrder = ["none", "classroom", "canvas", "ixl", "khan", "spc", "newtab", "drive", "custom"];
+	const cloakOrder = ["none", "classroom", "aeries", "canvas", "docs", "drive", "gmail", "ixl", "khan", "schoology", "powerschool", "clever", "spc", "newtab", "custom"];
 	for (const id of cloakOrder) {
 		const preset = presets[id];
 		if (!preset) continue;
