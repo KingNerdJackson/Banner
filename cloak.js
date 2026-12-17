@@ -42,6 +42,27 @@
 		return "data:image/svg+xml," + encodeURIComponent(svg);
 	}
 
+
+	// Hand-drawn logo-style favicons (recognizable at tab size).
+	function logoIcon(inner) {
+		var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>" + inner + "</svg>";
+		return "data:image/svg+xml," + encodeURIComponent(svg);
+	}
+	var LOGOS = {
+		classroom: logoIcon("<rect width='64' height='64' rx='12' fill='#0F9D58'/><rect x='10' y='12' width='44' height='32' rx='3' fill='#F9AB00'/><rect x='14' y='16' width='36' height='24' fill='#fff'/><circle cx='32' cy='26' r='5' fill='#0F9D58'/><path d='M22 40c2-6 6-8 10-8s8 2 10 8Z' fill='#0F9D58'/><path d='M20 44l-4 8M44 44l4 8' stroke='#F9AB00' stroke-width='4' stroke-linecap='round'/>"),
+		canvas: logoIcon("<rect width='64' height='64' rx='12' fill='#fff'/><circle cx='15.7' cy='22.2' r='4.2' fill='#E72429'/><circle cx='22.7' cy='15.4' r='4.2' fill='#E72429'/><circle cx='32.2' cy='13.0' r='4.2' fill='#E72429'/><circle cx='41.6' cy='15.6' r='4.2' fill='#E72429'/><circle cx='48.5' cy='22.6' r='4.2' fill='#E72429'/><circle cx='51.0' cy='32.0' r='4.2' fill='#E72429'/><circle cx='48.5' cy='41.4' r='4.2' fill='#E72429'/><circle cx='41.6' cy='48.4' r='4.2' fill='#E72429'/><circle cx='32.2' cy='51.0' r='4.2' fill='#E72429'/><circle cx='22.7' cy='48.6' r='4.2' fill='#E72429'/>"),
+		ixl: logoIcon("<rect width='64' height='64' rx='12' fill='#1F4E79'/><text x='32' y='38' font-family='Arial' font-size='24' font-weight='900' font-style='italic' fill='#fff' text-anchor='middle'>IXL</text><path d='M12 46q20 8 40 0' stroke='#8DC63F' stroke-width='4' fill='none' stroke-linecap='round'/>"),
+		khan: logoIcon("<rect width='64' height='64' rx='12' fill='#1865F2'/><path d='M32 50V30' stroke='#fff' stroke-width='4' stroke-linecap='round'/><path d='M32 32C32 20 24 14 13 14c0 12 7 18 19 18Z' fill='#7ED3A5'/><path d='M32 28c0-10 7-15 17-15 0 10-6 15-17 15Z' fill='#fff'/>"),
+		spc: logoIcon("<rect width='64' height='64' rx='12' fill='#1F4E79'/><path d='M32 16 58 27 32 38 6 27Z' fill='#F9AB00'/><path d='M18 33v10c0 5 28 5 28 0V33l-14 6Z' fill='#fff'/><path d='M54 29v13' stroke='#F9AB00' stroke-width='4' stroke-linecap='round'/>"),
+		drive: logoIcon("<rect width='64' height='64' rx='12' fill='#fff'/><path d='M24 12h16l14 24H38Z' fill='#FFCF63'/><path d='M24 12 10 36l8 14 14-24Z' fill='#11A861'/><path d='M18 50h28l8-14H24Z' fill='#3777E3'/>"),
+		docs: logoIcon("<rect width='64' height='64' rx='12' fill='#fff'/><path d='M18 6h20l10 10v42H18Z' fill='#4285F4'/><path d='M38 6v10h10Z' fill='#A8C7FA'/><path d='M24 28h18M24 36h18M24 44h12' stroke='#fff' stroke-width='4' stroke-linecap='round'/>"),
+		gmail: logoIcon("<rect width='64' height='64' rx='12' fill='#fff'/><path d='M10 18l22 16L54 18v28H42V28L32 36 22 28v18H10Z' fill='#EA4335'/><path d='M10 18l12 10v18H10Z' fill='#4285F4'/><path d='M54 18 42 28v18h12Z' fill='#34A853'/><path d='M10 18h12l10 8 10-8h12L32 34Z' fill='#FBBC04'/>"),
+		aeries: logoIcon("<rect width='64' height='64' rx='12' fill='#005EB8'/><path d='M32 10 54 52h-11L32 28 21 52H10Z' fill='#fff'/><path d='M8 44q24-10 48 0' stroke='#7ED3A5' stroke-width='5' fill='none' stroke-linecap='round'/>"),
+		schoology: logoIcon("<rect width='64' height='64' rx='12' fill='#0677B8'/><path d='M44 20c-3-5-8-7-13-7-8 0-13 5-13 11 0 14 26 8 26 20 0 6-5 9-12 9-6 0-11-3-14-8' stroke='#fff' stroke-width='7' fill='none' stroke-linecap='round'/>"),
+		powerschool: logoIcon("<rect width='64' height='64' rx='12' fill='#00427A'/><path d='M20 52V12h14a13 13 0 0 1 0 26H28' stroke='#fff' stroke-width='8' fill='none' stroke-linecap='round'/><circle cx='46' cy='44' r='6' fill='#F26522'/>"),
+		clever: logoIcon("<rect width='64' height='64' rx='12' fill='#1464FF'/><path d='M46 20a16 16 0 1 0 0 24' stroke='#fff' stroke-width='9' fill='none' stroke-linecap='round'/><circle cx='47' cy='32' r='5' fill='#FFC93C'/>"),
+	};
+
 	var BLANK_FAVICON =
 		"data:image/svg+xml," +
 		encodeURIComponent(
@@ -63,35 +84,35 @@
 			name: "Google Classroom",
 			short: "Classroom",
 			title: "Classes",
-			favicon: svgIcon("#0F9D58", "C"),
+			favicon: LOGOS.classroom,
 			url: "https://classroom.google.com",
 		},
 		canvas: {
 			name: "Canvas",
 			short: "Canvas",
 			title: "Dashboard",
-			favicon: svgIcon("#E72429", "C"),
+			favicon: LOGOS.canvas,
 			url: "https://canvas.instructure.com",
 		},
 		ixl: {
 			name: "IXL",
 			short: "IXL",
 			title: "IXL | Math, Language Arts, Science, Social Studies, and Spanish",
-			favicon: svgIcon("#1F4E79", "IXL", 22),
+			favicon: LOGOS.ixl,
 			url: "https://www.ixl.com",
 		},
 		khan: {
 			name: "Khan Academy",
 			short: "Khan",
 			title: "Khan Academy",
-			favicon: svgIcon("#1865F2", "K"),
+			favicon: LOGOS.khan,
 			url: "https://www.khanacademy.org",
 		},
 		spc: {
 			name: "Student Practice Center",
 			short: "Practice",
 			title: "Student Practice Center | Math, Language Arts, Science, Social Studies, and Spanish",
-			favicon: svgIcon("#1F4E79", "S"),
+			favicon: LOGOS.spc,
 			url: null,
 		},
 		newtab: {
@@ -105,49 +126,49 @@
 			name: "Google Drive",
 			short: "Drive",
 			title: "My Drive - Google Drive",
-			favicon: svgIcon("#0F9D58", "D"),
+			favicon: LOGOS.drive,
 			url: "https://drive.google.com",
 		},
 		aeries: {
 			name: "Aeries",
 			short: "Aeries",
 			title: "Aeries Student Portal",
-			favicon: svgIcon("#005EB8", "A"),
+			favicon: LOGOS.aeries,
 			url: "https://www.aeries.com",
 		},
 		docs: {
 			name: "Google Docs",
 			short: "Docs",
 			title: "Google Docs",
-			favicon: svgIcon("#4285F4", "D"),
+			favicon: LOGOS.docs,
 			url: "https://docs.google.com",
 		},
 		gmail: {
 			name: "Gmail",
 			short: "Gmail",
 			title: "Inbox - Gmail",
-			favicon: svgIcon("#EA4335", "M"),
+			favicon: LOGOS.gmail,
 			url: "https://mail.google.com",
 		},
 		schoology: {
 			name: "Schoology",
 			short: "Schoology",
 			title: "Home | Schoology",
-			favicon: svgIcon("#0677B8", "S"),
+			favicon: LOGOS.schoology,
 			url: "https://www.schoology.com",
 		},
 		powerschool: {
 			name: "PowerSchool",
 			short: "PowerSchool",
 			title: "PowerSchool Student Portal",
-			favicon: svgIcon("#00427A", "P"),
+			favicon: LOGOS.powerschool,
 			url: "https://www.powerschool.com",
 		},
 		clever: {
 			name: "Clever",
 			short: "Clever",
 			title: "Clever | Portal",
-			favicon: svgIcon("#1464FF", "C"),
+			favicon: LOGOS.clever,
 			url: "https://clever.com",
 		},
 		custom: {
