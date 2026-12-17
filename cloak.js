@@ -319,6 +319,70 @@
 		panic();
 	});
 
+
+	// Open the Banner inside an about:blank / blob: tab carrying the
+	// chosen cloak title+icon — a teacher's tab list (e.g. Securly)
+	// sees that title ("New Tab", "Classes", custom…) on a blank/blob
+	// address, like tungtung-style proxies. Returns false if blocked.
+	function openCloaked(mode) {
+		mode = mode || autoCloakMode();
+		if (mode !== "about" && mode !== "blob") return false;
+		var preset = presetFor(get());
+		var title = preset.title || "New Tab";
+		var target = new URL("index.html", location.href).href;
+		var html =
+			"<!doctype html><title>" + title.replace(/</g, "&lt;") + "</title>" +
+			(preset.favicon ? '<link rel="icon" href="' + preset.favicon + '">' : "") +
+			"<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>" +
+			'<iframe src="' + target + '"></iframe>';
+		if (mode === "about") {
+			var win = window.open("about:blank", "_blank");
+			if (!win) return false;
+			win.document.write(html);
+			win.document.close();
+		} else {
+			var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+			if (!window.open(url, "_blank")) return false;
+		}
+		return true;
+	}
+	function autoCloakMode() {
+		try {
+			var v = localStorage.getItem("banner.autoCloak");
+			return v === "about" || v === "blob" ? v : "off";
+		} catch (e) {
+			return "off";
+		}
+	}
+
+	// If auto cloak is on and this is the top-level Banner tab (not the
+	// cloaked iframe), offer a one-tap launch pill; after opening, this
+	// tab leaves for the cloak's real site so only the disguised tab
+	// remains.
+	document.addEventListener("DOMContentLoaded", function () {
+		if (window.top !== window.self) return;
+		if (autoCloakMode() === "off") return;
+		if (/settings\.html/.test(location.pathname)) return;
+		var preset = presetFor(get());
+		var btn = document.createElement("button");
+		btn.type = "button";
+		btn.textContent = "Open cloaked tab (" + (preset.title || "New Tab") + ")";
+		btn.setAttribute("style",
+			"position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;" +
+			"padding:12px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.25);" +
+			"background:#4f46e5;color:#fff;font:700 15px system-ui;cursor:pointer;" +
+			"box-shadow:0 14px 34px rgba(0,0,0,.35)");
+		btn.addEventListener("click", function () {
+			if (openCloaked()) {
+				btn.textContent = "Cloaked tab opened";
+				setTimeout(function () { window.location.href = destination(); }, 350);
+			} else {
+				btn.textContent = "Pop-up blocked — allow pop-ups, then tap again";
+			}
+		});
+		document.body.appendChild(btn);
+	});
+
 	// Apply the saved cloak immediately, before first paint.
 	apply(get());
 
@@ -352,6 +416,8 @@
 			}
 		},
 		panicUrl: panicUrl,
+		openCloaked: openCloaked,
+		autoCloakMode: autoCloakMode,
 		setPanicUrl: function (url) {
 			try {
 				if (url) localStorage.setItem(PANIC_URL_STORE, url);
