@@ -102,7 +102,7 @@ const QUICK_LINKS = [
 const GAMES = [
 	{ name: "YouTube", url: "https://www.youtube.com/", emoji: "▶️", desc: "Videos, music & streams" },
 	{ name: "Poki", url: "https://poki.com/", emoji: "🎮", desc: "1,500+ free browser games" },
-	{ name: "CrazyGames", url: "https://www.crazygames.com/", emoji: "🕹️", desc: "4,500+ free games" },
+	{ name: "CrazyGames", url: "https://www.crazygames.com/", emoji: "🕹️", desc: "Site loads, games may stay blank — try direct game tiles" },
 	{ name: "Geometry Dash", url: "https://geometrydash.gg/", emoji: "🔷", desc: "Lite in your browser — 15 levels" },
 	{ name: "Geometry Dash on CrazyGames", url: "https://www.crazygames.com/game/geometry-dash-online", emoji: "🟦", desc: "The classic Scratch version" },
 	{ name: "Repuls", url: "https://repuls.io/", emoji: "🤖", desc: "Sci-fi FPS battlefield" },
