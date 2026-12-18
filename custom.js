@@ -4,11 +4,12 @@ const GAMES=[
 {id:"krillion",name:"Krillion Dive",desc:"Name something that fits — rarer answers score more, down to One in a Krillion.",color:"#0ea5e9",icon:'<path d="M12 3v18M5 10l7 7 7-7"/>'},
 {id:"akinator",name:"Mind Reader",desc:"Think of an animal or thing. Answer my questions and I'll guess it, Akinator-style.",color:"#7c3aed",icon:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'},
 {id:"scramble",name:"Word Scramble",desc:"Unscramble the word before the timer runs out.",color:"#f59e0b",icon:'<path d="M4 7h16M4 12h10M4 17h13"/>'},
+{id:"blockade",name:"Blockade",desc:"Tron-style light cycles: trap the computer before it traps you. Arrow keys or WASD.",color:"#06b6d4",icon:'<path d="M4 20V8h8M20 4v12h-8"/>'},
 {id:"higher",name:"Higher or Lower",desc:"Will the next number be higher or lower? Build your streak.",color:"#22c55e",icon:'<path d="M5 15l7-7 7 7M5 21l7-7 7 7"/>'},
 ];
 grid.innerHTML=GAMES.map(g=>`<button class="cg-card" data-game="${g.id}"><span class="cg-icon" style="background:${g.color}22;color:${g.color}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${g.icon}</svg></span><h3>${g.name}</h3><p>${g.desc}</p></button>`).join("");
 grid.addEventListener("click",e=>{const b=e.target.closest("[data-game]");if(b)start(b.dataset.game);});
-function start(id){({krillion,akinator,scramble,higher}[id])();}
+function start(id){({krillion,akinator,scramble,higher,blockade}[id])();}
 /* Krillion */
 const PROMPTS=[
 {q:"Name a fruit",a:{apple:10,banana:10,orange:15,grape:20,strawberry:25,mango:35,peach:35,kiwi:50,papaya:65,dragonfruit:80,rambutan:100}},
@@ -71,3 +72,42 @@ if(ok){streak++;best=Math.max(best,streak);localStorage.setItem("banner.custom.h
 else{const s=streak;streak=0;cur=next;show(`It was ${next} — streak ended at ${s}. Go again!`);}};
 document.getElementById("cgHi").onclick=()=>pick(true);document.getElementById("cgLo").onclick=()=>pick(false);}
 show();}
+
+/* Blockade: light cycles vs AI */
+function blockade(){
+stage.innerHTML=`<h2>Blockade</h2><p class="cg-muted">You are cyan. Arrow keys / WASD to steer. Don't hit walls or trails. First to 5 wins.</p><canvas id="cgCv" width="640" height="420" style="width:100%;max-width:640px;border-radius:14px;background:#0b1020;display:block"></canvas><div class="cg-row"><button class="cg-btn primary" id="cgStart">Start round</button><span class="cg-score" id="cgScore">You 0 · CPU 0</span></div><div class="cg-row"><button class="cg-btn" data-dir="up">↑</button><button class="cg-btn" data-dir="left">←</button><button class="cg-btn" data-dir="down">↓</button><button class="cg-btn" data-dir="right">→</button></div>`;
+const cv=document.getElementById("cgCv"),ctx=cv.getContext("2d"),cell=10,W=64,H=42;
+let you,cpu,grid,timer=null,ys=0,cs=0;
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function reset(){grid=Array.from({length:H},()=>Array(W).fill(0));
+you={x:12,y:21,dir:"right",color:"#22d3ee"};cpu={x:51,y:21,dir:"left",color:"#f472b6"};
+draw();}
+function draw(){ctx.fillStyle="#0b1020";ctx.fillRect(0,0,640,420);
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(grid[y][x]){ctx.fillStyle=grid[y][x]===1?"#0891b2":"#db2777";ctx.fillRect(x*cell,y*cell,cell-1,cell-1);}}
+[you,cpu].forEach(p=>{if(p){ctx.fillStyle=p.color;ctx.fillRect(p.x*cell-1,p.y*cell-1,cell+1,cell+1);}});}
+function blocked(x,y){return x<0||y<0||x>=W||y>=H||grid[y][x]!==0;}
+function cpuThink(){const opts=Object.keys(DIRS).filter(d=>{const[dx,dy]=DIRS[d];const rev={up:"down",down:"up",left:"right",right:"left"};return d!==rev[cpu.dir]&&!blocked(cpu.x+dx,cpu.y+dy);});
+if(!opts.length)return;
+let best=opts[0],bestScore=-1;
+for(const d of opts){let[dx,dy]=DIRS[d],x=cpu.x,y=cpu.y,n=0;while(!blocked(x+dx,y+dy)&&n<30){x+=dx;y+=dy;n++;}
+let space=0;for(const[ex,ey]of Object.values(DIRS))if(!blocked(x+ex,y+ey))space++;
+const sc=n+space*4+Math.random()*3;if(sc>bestScore){bestScore=sc;best=d;}}
+cpu.dir=best;}
+function endRound(msg){clearInterval(timer);timer=null;
+document.getElementById("cgScore").textContent=`${msg} · You ${ys} · CPU ${cs}`+(ys>=5||cs>=5?(ys>cs?" · You win the match!":" · CPU wins the match!"):"");
+if(ys>=5||cs>=5){ys=0;cs=0;}}
+function tick(){cpuThink();
+grid[you.y][you.x]=1;grid[cpu.y][cpu.x]=2;
+const[ydx,ydy]=DIRS[you.dir],[cdx,cdy]=DIRS[cpu.dir];
+const yn={x:you.x+ydx,y:you.y+ydy},cn={x:cpu.x+cdx,y:cpu.y+cdy};
+const yDead=blocked(yn.x,yn.y),cDead=blocked(cn.x,cn.y)||(yn.x===cn.x&&yn.y===cn.y);
+if(yDead&&cDead){draw();endRound("Draw!");return;}
+if(yDead){cs++;draw();endRound("You crashed!");return;}
+if(cDead){ys++;draw();endRound("CPU crashed — point to you!");return;}
+you.x=yn.x;you.y=yn.y;cpu.x=cn.x;cpu.y=cn.y;draw();}
+function setDir(d){const rev={up:"down",down:"up",left:"right",right:"left"};if(you&&d!==rev[you.dir])you.dir=d;}
+document.getElementById("cgStart").onclick=()=>{reset();clearInterval(timer);timer=setInterval(tick,70);};
+stage.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>setDir(b.dataset.dir));
+document.onkeydown=e=>{const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
+if(m[e.key]&&document.getElementById("cgCv")){e.preventDefault();setDir(m[e.key]);}};
+reset();}
