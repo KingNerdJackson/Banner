@@ -490,3 +490,55 @@
 		}));
 	sync();
 })();
+
+/* ---------------- Screen disguise choices ---------------- */
+(function () {
+	const grid = document.getElementById("screenChoiceGrid");
+	if (!grid) return;
+	const status = document.getElementById("screenChoiceStatus");
+	function sync() {
+		const cur = localStorage.getItem("banner.screenChoice") || "newtab";
+		grid.querySelectorAll("[data-screenchoice]").forEach((b) =>
+			b.classList.toggle("selected", b.getAttribute("data-screenchoice") === cur));
+	}
+	grid.querySelectorAll("[data-screenchoice]").forEach((b) =>
+		b.addEventListener("click", () => {
+			localStorage.setItem("banner.screenChoice", b.getAttribute("data-screenchoice"));
+			localStorage.setItem("banner.screenCloak", "on");
+			status.textContent = "Screen will show: " + b.textContent.trim();
+			sync();
+		}));
+	const link = document.getElementById("screenLinkInput");
+	link.value = localStorage.getItem("banner.screenLink") || "";
+	link.addEventListener("input", () => {
+		let v = link.value.trim();
+		if (v && !/^https?:\/\//i.test(v)) v = "https://" + v;
+		localStorage.setItem("banner.screenLink", v);
+		status.textContent = v ? "Custom link saved. Note: some sites refuse to embed and may show blank — screenshot always works." : "Ready";
+	});
+	document.getElementById("screenShotInput").addEventListener("change", (e) => {
+		const file = e.target.files[0];
+		if (!file) return;
+		const img = new Image();
+		img.onload = () => {
+			const scale = Math.min(1, 1600 / img.width);
+			const c = document.createElement("canvas");
+			c.width = Math.round(img.width * scale);
+			c.height = Math.round(img.height * scale);
+			c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+			try {
+				localStorage.setItem("banner.screenShot", c.toDataURL("image/jpeg", 0.82));
+				localStorage.setItem("banner.screenChoice", "screenshot");
+				status.textContent = "Screenshot saved — screen will show it.";
+				sync();
+			} catch (err) {
+				status.textContent = "Screenshot too big to save — try a smaller image.";
+			}
+		};
+		img.src = URL.createObjectURL(file);
+	});
+	document.getElementById("screenPreviewBtn").addEventListener("click", () => {
+		if (window.BannerCloak) window.BannerCloak.showDisguise();
+	});
+	sync();
+})();

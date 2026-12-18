@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Settings — The Banner of Students</title>
 <meta name="description" content="Banner settings: theme, tab cloak, panic key, search engine, relays and more.">
-<script src="cloak.js?v=screen5"></script>
+<script src="cloak.js?v=screen6"></script>
 <script src="theme.js"></script>
 <link rel="stylesheet" href="styles.css?v=panickey">
 <script src="coder.js" defer></script>
 <script src="ai.js" defer></script>
 <script src="extensions.js?v=chewie-photo" defer></script>
-<script src="settings.js?v=screen5" defer></script>
+<script src="settings.js?v=screen6" defer></script>
 </head>
 <body>
 
@@ -79,10 +79,33 @@
 	<!-- Screen disguise -->
 	<section class="set-card">
 		<h2>Screen disguise</h2>
-		<p class="set-desc">Like tungtung: when this tab loses focus or you click away, the Banner covers itself with a fake Chrome New Tab page, so a teacher screen view shows a new tab. Click to lift it.</p>
+		<p class="set-desc">Like tungtung: when this tab loses focus or you click away, the Banner covers itself with the page you pick below — New Tab, Classroom, Aeries, your own link, or your own screenshot — so a teacher screen view sees that. Click to lift it.</p>
 		<div class="set-grid-3" id="screenCloakGrid">
 			<button type="button" class="opt-card" data-screencloak="on"><span class="opt-main">On</span></button>
 			<button type="button" class="opt-card" data-screencloak="off"><span class="opt-main">Off</span></button>
+		</div>
+		<p class="set-desc" style="margin-top:16px">What the screen shows:</p>
+		<div class="set-grid-3" id="screenChoiceGrid">
+			<button type="button" class="opt-card" data-screenchoice="newtab"><span class="opt-main">New Tab</span></button>
+			<button type="button" class="opt-card" data-screenchoice="classroom"><span class="opt-main">Google Classroom</span></button>
+			<button type="button" class="opt-card" data-screenchoice="aeries"><span class="opt-main">Aeries</span></button>
+			<button type="button" class="opt-card" data-screenchoice="canvas"><span class="opt-main">Canvas</span></button>
+			<button type="button" class="opt-card" data-screenchoice="docs"><span class="opt-main">Google Docs</span></button>
+			<button type="button" class="opt-card" data-screenchoice="drive"><span class="opt-main">Google Drive</span></button>
+			<button type="button" class="opt-card" data-screenchoice="gmail"><span class="opt-main">Gmail</span></button>
+			<button type="button" class="opt-card" data-screenchoice="ixl"><span class="opt-main">IXL</span></button>
+			<button type="button" class="opt-card" data-screenchoice="khan"><span class="opt-main">Khan Academy</span></button>
+			<button type="button" class="opt-card" data-screenchoice="schoology"><span class="opt-main">Schoology</span></button>
+			<button type="button" class="opt-card" data-screenchoice="powerschool"><span class="opt-main">PowerSchool</span></button>
+			<button type="button" class="opt-card" data-screenchoice="clever"><span class="opt-main">Clever</span></button>
+			<button type="button" class="opt-card" data-screenchoice="customlink"><span class="opt-main">Custom link</span></button>
+			<button type="button" class="opt-card" data-screenchoice="screenshot"><span class="opt-main">My screenshot</span></button>
+		</div>
+		<div style="margin-top:16px;display:grid;gap:10px">
+			<input id="screenLinkInput" type="url" placeholder="Custom link (https://…)" style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:15px">
+			<label class="set-btn" style="justify-content:center;cursor:pointer">Upload screenshot<input id="screenShotInput" type="file" accept="image/*" hidden></label>
+			<span class="set-status" id="screenChoiceStatus">Ready</span>
+			<button type="button" class="set-btn" id="screenPreviewBtn">Preview disguise</button>
 		</div>
 	</section>
 

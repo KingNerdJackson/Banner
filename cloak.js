@@ -396,26 +396,67 @@
 		}
 	}
 	var disguiseEl = null;
+	var DISGUISES = {
+		newtab: { name: "New Tab", color: "#4285f4" },
+		classroom: { name: "Google Classroom", color: "#188038", head: "Classes", rows: ["Period 1", "Period 2", "Period 3", "Homeroom"] },
+		aeries: { name: "Aeries", color: "#0057a8", head: "Aeries Student Portal", rows: ["Grades", "Attendance", "Schedule", "Assignments"] },
+		canvas: { name: "Canvas", color: "#e72429", head: "Dashboard", rows: ["English", "Math", "Science", "History"] },
+		docs: { name: "Google Docs", color: "#4285f4", head: "Untitled document", rows: [""] },
+		drive: { name: "Google Drive", color: "#f9ab00", head: "My Drive", rows: ["Classwork", "Essays", "Projects", "Photos"] },
+		gmail: { name: "Gmail", color: "#ea4335", head: "Inbox", rows: ["Teacher", "School Office", "Classroom", "Library"] },
+		ixl: { name: "IXL", color: "#00a651", head: "IXL Learning", rows: ["Math", "Language Arts", "Science", "Social Studies"] },
+		khan: { name: "Khan Academy", color: "#14bf96", head: "Khan Academy", rows: ["Math", "Science", "Computing", "Arts"] },
+		schoology: { name: "Schoology", color: "#0677ba", head: "Schoology", rows: ["Courses", "Groups", "Calendar", "Grades"] },
+		powerschool: { name: "PowerSchool", color: "#00539b", head: "PowerSchool", rows: ["Grades and Attendance", "Grade History", "Attendance History", "Schedule"] },
+		clever: { name: "Clever", color: "#1464ff", head: "Clever Portal", rows: ["Classroom", "Drive", "IXL", "Khan Academy"] },
+	};
+	function disguiseChoice() {
+		try {
+			var v = localStorage.getItem("banner.screenChoice");
+			return v || "newtab";
+		} catch (e) { return "newtab"; }
+	}
 	function showDisguise() {
 		if (!screenCloakOn() || disguiseEl || !document.body) return;
+		var choice = disguiseChoice();
 		disguiseEl = document.createElement("div");
 		disguiseEl.setAttribute("style",
-			"position:fixed;inset:0;z-index:2147483647;background:#fff;color:#202124;" +
-			"font-family:Roboto,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;padding-top:16vh");
-		disguiseEl.innerHTML =
-			'<div style="font-size:64px;font-weight:400;letter-spacing:-2px">' +
-			'<span style="color:#4285f4">G</span><span style="color:#ea4335">o</span>' +
-			'<span style="color:#fbbc05">o</span><span style="color:#4285f4">g</span>' +
-			'<span style="color:#34a853">l</span><span style="color:#ea4335">e</span></div>' +
-			'<div style="margin-top:34px;width:min(560px,86vw);height:46px;border:1px solid #dfe1e5;' +
-			'border-radius:999px;display:flex;align-items:center;padding:0 20px;color:#80868b;font-size:16px;' +
-			'box-shadow:0 1px 6px rgba(32,33,36,.12)">Search Google or type a URL</div>' +
-			'<div style="margin-top:38px;display:flex;gap:28px;text-align:center;font-size:13px;color:#202124">' +
-			["YouTube", "Classroom", "Drive", "Docs", "Gmail"].map(function (n) {
-				return '<div><div style="width:48px;height:48px;border-radius:50%;background:#f1f3f4;' +
-					'display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#5f6368">' +
-					n.charAt(0) + '</div><div style="margin-top:8px">' + n + "</div></div>";
-			}).join("") + "</div>";
+			"position:fixed;inset:0;z-index:2147483647;background:#fff;color:#202124;overflow:hidden;" +
+			"font-family:Roboto,Arial,sans-serif");
+		if (choice === "screenshot") {
+			var shot = "";
+			try { shot = localStorage.getItem("banner.screenShot") || ""; } catch (e) {}
+			disguiseEl.innerHTML = shot
+				? '<img src="' + shot + '" style="width:100%;height:100%;object-fit:cover;display:block">'
+				: '<div style="padding:40px;font-size:18px">No screenshot saved yet — add one in Settings.</div>';
+		} else if (choice === "customlink") {
+			var link = "";
+			try { link = localStorage.getItem("banner.screenLink") || ""; } catch (e) {}
+			disguiseEl.innerHTML = link
+				? '<iframe src="' + link.replace(/"/g, "&quot;") + '" style="border:0;width:100%;height:100%"></iframe>'
+				: '<div style="padding:40px;font-size:18px">No custom link saved yet — add one in Settings.</div>';
+		} else if (choice === "newtab" || !DISGUISES[choice]) {
+			disguiseEl.innerHTML =
+				'<div style="display:flex;flex-direction:column;align-items:center;padding-top:16vh">' +
+				'<div style="font-size:64px;letter-spacing:-2px">' +
+				'<span style="color:#4285f4">G</span><span style="color:#ea4335">o</span>' +
+				'<span style="color:#fbbc05">o</span><span style="color:#4285f4">g</span>' +
+				'<span style="color:#34a853">l</span><span style="color:#ea4335">e</span></div>' +
+				'<div style="margin-top:34px;width:min(560px,86vw);height:46px;border:1px solid #dfe1e5;border-radius:999px;display:flex;align-items:center;padding:0 20px;color:#80868b;font-size:16px;box-shadow:0 1px 6px rgba(32,33,36,.12)">Search Google or type a URL</div>' +
+				'<div style="margin-top:38px;display:flex;gap:28px;text-align:center;font-size:13px">' +
+				["YouTube", "Classroom", "Drive", "Docs", "Gmail"].map(function (n) {
+					return '<div><div style="width:48px;height:48px;border-radius:50%;background:#f1f3f4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#5f6368">' + n.charAt(0) + '</div><div style="margin-top:8px">' + n + "</div></div>";
+				}).join("") + "</div></div>";
+		} else {
+			var d = DISGUISES[choice];
+			disguiseEl.innerHTML =
+				'<div style="height:56px;background:' + d.color + ';color:#fff;display:flex;align-items:center;gap:14px;padding:0 22px;font-size:20px;font-weight:500">' +
+				'<span style="width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-weight:800">' + d.name.charAt(0) + "</span>" + d.head + "</div>" +
+				'<div style="max-width:900px;margin:34px auto;padding:0 22px">' +
+				d.rows.map(function (r) {
+					return '<div style="border:1px solid #e0e0e0;border-radius:12px;padding:22px;margin-bottom:16px;font-size:17px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06)">' + (r || "&nbsp;") + "</div>";
+				}).join("") + "</div>";
+		}
 		disguiseEl.addEventListener("click", hideDisguise);
 		document.body.appendChild(disguiseEl);
 	}
