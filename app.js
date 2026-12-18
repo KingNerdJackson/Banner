@@ -293,6 +293,15 @@ function probeRelay(url, timeoutMs) {
 
 // Probe every relay in parallel; the first one to answer wins. Overall cap
 // 6 seconds. Returns null when nothing answered.
+function relayOrder() {
+	try {
+		const last = localStorage.getItem("banner.lastGoodRelay");
+		if (last && WISP_RELAYS.includes(last)) {
+			return [last, ...WISP_RELAYS.filter((r) => r !== last)];
+		}
+	} catch {}
+	return WISP_RELAYS;
+}
 function pickRelay() {
 	return new Promise((resolve) => {
 		let settled = false;
@@ -303,7 +312,7 @@ function pickRelay() {
 			resolve(url);
 		};
 		const timer = setTimeout(() => done(null), 6000);
-		for (const url of WISP_RELAYS) {
+		for (const url of relayOrder()) {
 			probeRelay(url, 5500).then((ok) => {
 				if (ok) done(url);
 			});
@@ -344,6 +353,7 @@ async function buildTransport(kind, wispUrl) {
 // Swap the live transport, but only when the resolved choice actually
 // changed — every setTransport() builds a fresh WASM client + socket.
 async function applyTransport(kind, wispUrl) {
+	try { localStorage.setItem("banner.lastGoodRelay", wispUrl); } catch {}
 	const key = JSON.stringify([kind, wispUrl]);
 	if (key === activeTransportKey) return;
 	const transport = await buildTransport(kind, wispUrl);
@@ -872,6 +882,7 @@ function updateAddressSoon() {
    relay looks exactly like a frozen game. After 25s on the same page,
    offer the two things that actually help. */
 let stallTimer = null;
+let autoSwitchesFor = null;
 function hideStallBar() {
 	if (els.stallBar) els.stallBar.classList.add("hidden");
 }
@@ -880,14 +891,23 @@ function armStallTimer() {
 	hideStallBar();
 	const url = currentUrl;
 	stallTimer = setTimeout(() => {
-		if (
-			currentUrl === url &&
-			!els.browserView.classList.contains("hidden") &&
-			els.stallBar
-		) {
-			els.stallBar.classList.remove("hidden");
+		if (currentUrl !== url || els.browserView.classList.contains("hidden")) return;
+		// Auto-recovery: blank page or proxy error after 15s usually means
+		// a bad relay — switch once automatically, then show the bar.
+		let blankOrError = false;
+		try {
+			const doc = frame && frame.frame && frame.frame.contentDocument;
+			const text = doc && doc.body ? doc.body.innerText.trim() : "";
+			blankOrError = !text || /Internal Service Worker Error|Request failed/i.test(text);
+		} catch { blankOrError = false; }
+		if (blankOrError && autoSwitchesFor !== url) {
+			autoSwitchesFor = url;
+			setStatus("Page looks stuck — auto-switching relay…");
+			switchRelay();
+			return;
 		}
-	}, 25000);
+		if (els.stallBar) els.stallBar.classList.remove("hidden");
+	}, 15000);
 }
 
 async function switchRelay() {
