@@ -14,7 +14,7 @@ const PADS=[
 ["Fail","womp",()=>{[392,370,349,311].forEach((f,i)=>tone(f,0.3,"triangle",0.2,i*0.22));}],
 ["Applause","clap clap",()=>{for(let i=0;i<14;i++)noise(0.08,0.18,Math.random()*0.9,1500);}],
 ["Bell","ding dong",()=>{tone(784,0.6,"sine",0.25);tone(659,0.8,"sine",0.25,0.35);}],
-["Siren","wee woo",()=>{for(let i=0;i<4;i++){tone(700,0.22,"triangle",0.18,i*0.44,500);tone(1200,0.22,"triangle",0.18,i*0.44+0.22,-500);}}}],
+["Siren","wee woo",()=>{for(let i=0;i<4;i++){tone(700,0.22,"triangle",0.18,i*0.44,500);tone(1200,0.22,"triangle",0.18,i*0.44+0.22,-500);}}],
 ["Piano C","note",()=>tone(523,0.7,"triangle",0.3)],
 ["Piano E","note",()=>tone(659,0.7,"triangle",0.3)],
 ["Piano G","note",()=>tone(784,0.7,"triangle",0.3)],
