@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Games — The Banner of Students</title>
+<script src="cloak.js?v=screen6"></script>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script src="icons.js" defer></script>
+<script src="custom.js" defer></script>
+<script src="coder.js" defer></script>
+<script src="ai.js" defer></script>
+<script src="extensions.js?v=chewie-photo" defer></script>
+<style>
+.cg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:22px 0}
+.cg-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;text-align:left;cursor:pointer;color:var(--text);box-shadow:0 10px 28px rgba(0,0,0,.08)}
+.cg-card:hover{transform:translateY(-2px)}
+.cg-card h3{margin:10px 0 6px;font-size:20px}.cg-card p{color:var(--muted);margin:0;line-height:1.45}
+.cg-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.cg-stage{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px;min-height:340px;box-shadow:0 14px 36px rgba(0,0,0,.09)}
+.cg-stage h2{margin-top:0}.cg-big{font-size:26px;font-weight:800;line-height:1.3}
+.cg-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.cg-btn{padding:12px 20px;border-radius:999px;border:1px solid var(--border);background:var(--accent-soft);color:var(--text);font-weight:700;cursor:pointer;font-size:15px}
+.cg-btn.primary{background:linear-gradient(135deg,var(--accent),#7c3aed);color:#fff;border:0}
+.cg-input{flex:1;min-width:200px;padding:13px 16px;border-radius:999px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:16px}
+.cg-score{font-weight:800;color:var(--accent);margin-top:14px;font-size:18px}
+.cg-muted{color:var(--muted);line-height:1.5}
+</style>
+</head>
+<body>
+<nav class="pill-nav" aria-label="Main">
+	<a class="brand" href="index.html"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22V3"/><path d="M5 4c4-2.2 7 2.2 11 0v8c-4 2.2-7-2.2-11 0"/></svg> The Banner <span class="brand-accent">of Students</span></a>
+	<div class="pill-nav-links">
+		<a href="index.html">Search</a>
+		<a href="games.html">Games</a>
+		<a href="custom.html" class="active">Custom</a>
+		<a href="creator.html">Create</a>
+		<a href="settings.html">Settings</a>
+	</div>
+</nav>
+<div class="games-page">
+	<h1>Custom Games</h1>
+	<p class="games-intro">Homemade Banner games — they run right here, no proxy needed, so they always load.</p>
+	<div class="cg-grid" id="cgGrid"></div>
+	<div class="cg-stage" id="cgStage"><p class="cg-muted">Pick a game above to play.</p></div>
+</div>
+</body>
+</html>
