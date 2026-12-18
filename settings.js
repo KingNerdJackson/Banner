@@ -473,3 +473,20 @@
 		setTimeout(() => location.reload(), 700);
 	});
 })();
+
+/* ---------------- Screen disguise ---------------- */
+(function () {
+	const grid = document.getElementById("screenCloakGrid");
+	if (!grid) return;
+	function sync() {
+		const on = localStorage.getItem("banner.screenCloak") !== "off";
+		grid.querySelectorAll("[data-screencloak]").forEach((b) =>
+			b.classList.toggle("selected", (b.getAttribute("data-screencloak") === "on") === on));
+	}
+	grid.querySelectorAll("[data-screencloak]").forEach((b) =>
+		b.addEventListener("click", () => {
+			localStorage.setItem("banner.screenCloak", b.getAttribute("data-screencloak"));
+			sync();
+		}));
+	sync();
+})();

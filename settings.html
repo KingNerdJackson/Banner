@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Settings — The Banner of Students</title>
 <meta name="description" content="Banner settings: theme, tab cloak, panic key, search engine, relays and more.">
-<script src="cloak.js?v=autocloak4"></script>
+<script src="cloak.js?v=screen5"></script>
 <script src="theme.js"></script>
 <link rel="stylesheet" href="styles.css?v=panickey">
 <script src="coder.js" defer></script>
 <script src="ai.js" defer></script>
 <script src="extensions.js?v=chewie-photo" defer></script>
-<script src="settings.js?v=panickey" defer></script>
+<script src="settings.js?v=screen5" defer></script>
 </head>
 <body>
 
@@ -72,6 +72,17 @@
 			<button type="button" class="set-btn" id="openCloakedBtn" disabled>
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
 				Open cloaked tab</button>
+		</div>
+	</section>
+
+
+	<!-- Screen disguise -->
+	<section class="set-card">
+		<h2>Screen disguise</h2>
+		<p class="set-desc">Like tungtung: when this tab loses focus or you click away, the Banner covers itself with a fake Chrome New Tab page, so a teacher screen view shows a new tab. Click to lift it.</p>
+		<div class="set-grid-3" id="screenCloakGrid">
+			<button type="button" class="opt-card" data-screencloak="on"><span class="opt-main">On</span></button>
+			<button type="button" class="opt-card" data-screencloak="off"><span class="opt-main">Off</span></button>
 		</div>
 	</section>
 

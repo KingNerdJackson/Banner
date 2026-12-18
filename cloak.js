@@ -383,6 +383,62 @@
 		document.body.appendChild(btn);
 	});
 
+
+	// Screen disguise: when the tab loses focus / is hidden (teacher
+	// screen view, tab switch, clicking away), cover the Banner with a
+	// fake Chrome New Tab page so a screen thumbnail shows "New Tab".
+	// It lifts when you come back and click. banner.screenCloak: on/off.
+	function screenCloakOn() {
+		try {
+			return localStorage.getItem("banner.screenCloak") !== "off";
+		} catch (e) {
+			return true;
+		}
+	}
+	var disguiseEl = null;
+	function showDisguise() {
+		if (!screenCloakOn() || disguiseEl || !document.body) return;
+		disguiseEl = document.createElement("div");
+		disguiseEl.setAttribute("style",
+			"position:fixed;inset:0;z-index:2147483647;background:#fff;color:#202124;" +
+			"font-family:Roboto,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;padding-top:16vh");
+		disguiseEl.innerHTML =
+			'<div style="font-size:64px;font-weight:400;letter-spacing:-2px">' +
+			'<span style="color:#4285f4">G</span><span style="color:#ea4335">o</span>' +
+			'<span style="color:#fbbc05">o</span><span style="color:#4285f4">g</span>' +
+			'<span style="color:#34a853">l</span><span style="color:#ea4335">e</span></div>' +
+			'<div style="margin-top:34px;width:min(560px,86vw);height:46px;border:1px solid #dfe1e5;' +
+			'border-radius:999px;display:flex;align-items:center;padding:0 20px;color:#80868b;font-size:16px;' +
+			'box-shadow:0 1px 6px rgba(32,33,36,.12)">Search Google or type a URL</div>' +
+			'<div style="margin-top:38px;display:flex;gap:28px;text-align:center;font-size:13px;color:#202124">' +
+			["YouTube", "Classroom", "Drive", "Docs", "Gmail"].map(function (n) {
+				return '<div><div style="width:48px;height:48px;border-radius:50%;background:#f1f3f4;' +
+					'display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#5f6368">' +
+					n.charAt(0) + '</div><div style="margin-top:8px">' + n + "</div></div>";
+			}).join("") + "</div>";
+		disguiseEl.addEventListener("click", hideDisguise);
+		document.body.appendChild(disguiseEl);
+	}
+	function hideDisguise() {
+		if (disguiseEl) { disguiseEl.remove(); disguiseEl = null; }
+	}
+	document.addEventListener("visibilitychange", function () {
+		if (document.hidden) showDisguise();
+	});
+	window.addEventListener("blur", function () {
+		// Clicking into the proxy iframe also blurs the window — ignore that.
+		setTimeout(function () {
+			var a = document.activeElement;
+			if (a && a.tagName === "IFRAME") return;
+			if (!document.hasFocus()) showDisguise();
+		}, 60);
+	});
+	window.addEventListener("focus", function () {
+		// Stay disguised until a click, so a screen grab on return still
+		// shows New Tab; clicking anywhere lifts it.
+	});
+	document.addEventListener("mouseleave", function () { showDisguise(); });
+
 	// Apply the saved cloak immediately, before first paint.
 	apply(get());
 
@@ -418,6 +474,9 @@
 		panicUrl: panicUrl,
 		openCloaked: openCloaked,
 		autoCloakMode: autoCloakMode,
+		screenCloakOn: screenCloakOn,
+		showDisguise: showDisguise,
+		hideDisguise: hideDisguise,
 		setPanicUrl: function (url) {
 			try {
 				if (url) localStorage.setItem(PANIC_URL_STORE, url);
