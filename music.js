@@ -55,3 +55,9 @@ document.getElementById("muSearch").addEventListener("input",e=>renderMeme(e.tar
 memeBox.addEventListener("click",e=>{const b=e.target.closest("[data-meme]");if(!b)return;
  if(memeAudio)memeAudio.pause();
  memeAudio=new Audio(b.dataset.meme);memeAudio.play().catch(()=>{b.querySelector("span").textContent="blocked — try again";});});
+
+const ARTISTS=["Taylor Swift","Billie Eilish","Ed Sheeran","Bruno Mars","Imagine Dragons","Dua Lipa","The Weeknd","Ariana Grande","Justin Bieber","Shawn Mendes","Olivia Rodrigo","Harry Styles","Coldplay","Maroon 5","OneRepublic","Katy Perry"];
+document.getElementById("muArtists").innerHTML=ARTISTS.map(a=>{
+ const url="https://www.youtube.com/results?search_query="+encodeURIComponent(a+" top songs");
+ return `<a class="mu-pad" style="text-decoration:none;text-align:center" href="index.html?go=${encodeURIComponent(url)}">${a}<span>top songs</span></a>`;
+}).join("");
